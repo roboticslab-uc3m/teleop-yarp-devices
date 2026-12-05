@@ -2,7 +2,7 @@
 
 #include "XTrainer.hpp"
 
-#include <cmath>
+#include <cmath> // std::copysign
 
 #include <algorithm> // std::copy
 
@@ -92,7 +92,7 @@ yarp::dev::ReturnValue XTrainer::getEncoderSpeed(int j, double * sp)
     }
     else
     {
-        *sp = result.value() * m_velocityRatio;
+        *sp = result.value() * m_velocityRatio * std::copysign(1.0, reductions[j]);
     }
 
     return yarp::dev::ReturnValue_ok;
@@ -120,7 +120,7 @@ yarp::dev::ReturnValue XTrainer::getEncoderSpeeds(double * spds)
     {
         for (auto i = 0; i < N_CBOARD_AXES; i++)
         {
-            spds[i] = result.value()[i].value() * m_velocityRatio;
+            spds[i] = result.value()[i].value() * m_velocityRatio * std::copysign(1.0, reductions[i]);
         }
     }
 

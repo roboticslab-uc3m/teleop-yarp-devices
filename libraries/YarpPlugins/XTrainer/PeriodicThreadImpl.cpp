@@ -65,7 +65,7 @@ void XTrainer::run()
         {
             for (auto i = 0; i < N_JOYPAD_AXES; i++)
             {
-                jointPositionsBuffer[i] = result.value()[i].value() * 360.0 / m_encoderPulses - m_offsets[i];
+                jointPositionsBuffer[i] = result.value()[i].value() / reductions[i] - m_offsets[i];
             }
 
             // make the trigger range from exact 0.0

@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Thu Nov 26 15:30:58 2026
+// Generated on: Fri Dec  4 20:51:03 2026
 
 
 #include "XTrainer_ParamsParser.h"
@@ -70,7 +70,6 @@ std::vector<std::string> XTrainer_ParamsParser::getListOfParams() const
     params.push_back("baudrate");
     params.push_back("motorIds");
     params.push_back("extraId");
-    params.push_back("extraReverse");
     params.push_back("extraOffset");
     params.push_back("encoderPulses");
     params.push_back("velocityRatio");
@@ -108,12 +107,6 @@ bool XTrainer_ParamsParser::getParamValue(const std::string& paramName, std::str
     if (paramName =="extraId")
     {
         paramValue = std::to_string(m_extraId);
-        return true;
-    }
-    if (paramName =="extraReverse")
-    {
-        if (m_extraReverse==true) paramValue = "true";
-        else paramValue = "false";
         return true;
     }
     if (paramName =="extraOffset")
@@ -255,20 +248,6 @@ bool      XTrainer_ParamsParser::parseParams(const yarp::os::Searchable & config
             yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'extraId' using DEFAULT value:" << m_extraId;
         }
         prop_check.unput("extraId");
-    }
-
-    //Parser of parameter extraReverse
-    {
-        if (config.check("extraReverse"))
-        {
-            m_extraReverse = config.find("extraReverse").asBool();
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'extraReverse' using value:" << m_extraReverse;
-        }
-        else
-        {
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'extraReverse' using DEFAULT value:" << m_extraReverse;
-        }
-        prop_check.unput("extraReverse");
     }
 
     //Parser of parameter extraOffset
@@ -415,7 +394,6 @@ std::string      XTrainer_ParamsParser::getDocumentationOfDeviceParams() const
     doc = doc + std::string("'baudrate': Baud rate of the serial port\n");
     doc = doc + std::string("'motorIds': Motor IDs\n");
     doc = doc + std::string("'extraId': Extra motor ID\n");
-    doc = doc + std::string("'extraReverse': Whether to reverse the extra motor\n");
     doc = doc + std::string("'extraOffset': Offset to apply to the extra motor\n");
     doc = doc + std::string("'encoderPulses': Number of encoder pulses per revolution\n");
     doc = doc + std::string("'velocityRatio': Factor to apply to velocity measurements\n");
@@ -424,7 +402,7 @@ std::string      XTrainer_ParamsParser::getDocumentationOfDeviceParams() const
     doc = doc + std::string("'torqueSwitchId': ID of button used as torque switch (on/off)\n");
     doc = doc + std::string("\n");
     doc = doc + std::string("Here are some examples of invocation command with yarpdev, with all params:\n");
-    doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --extraReverse false --extraOffset 0.0 --encoderPulses 4096 --velocityRatio 1.373329569 --offsets \" (0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1\n";
+    doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --extraOffset 0.0 --encoderPulses 4096 --velocityRatio 1.373329569 --offsets \" (0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1\n";
     doc = doc + std::string("Using only mandatory params:\n");
     doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --encoderPulses 4096 --velocityRatio 1.373329569\n";
     doc = doc + std::string("=============================================\n\n");    return doc;

@@ -2,6 +2,8 @@
 
 #include "XTrainer.hpp"
 
+#include <cmath> // std::abs
+
 #include <yarp/os/LogStream.h>
 
 #include "LogComponent.hpp"
@@ -14,7 +16,7 @@ yarp::dev::ReturnValue XTrainer::setPosLimits(int axis, double min, double max)
 
     std::lock_guard lock(dxlMutex);
 
-    if (auto result = motors[axis]->setMinPositionLimit(min * m_encoderPulses / 360.0 + m_offsets[axis]); !result.isSuccess())
+    if (auto result = motors[axis]->setMinPositionLimit(min * std::abs(reductions[axis]) + m_offsets[axis]); !result.isSuccess())
     {
         yCIError(XTR, id()) << "Failed to set minimum position limit:" << dynamixel::getErrorMessage(result.error());
         return yarp::dev::ReturnValue_error_method_failed;
@@ -22,7 +24,7 @@ yarp::dev::ReturnValue XTrainer::setPosLimits(int axis, double min, double max)
 
     yCIInfo(XTR, id()) << "Minimum position limit set to" << min;
 
-    if (auto result = motors[axis]->setMaxPositionLimit(max * m_encoderPulses / 360.0 + m_offsets[axis]); !result.isSuccess())
+    if (auto result = motors[axis]->setMaxPositionLimit(max * std::abs(reductions[axis]) + m_offsets[axis]); !result.isSuccess())
     {
         yCIError(XTR, id()) << "Failed to set maximum position limit:" << dynamixel::getErrorMessage(result.error());
         return yarp::dev::ReturnValue_error_method_failed;
@@ -48,7 +50,7 @@ yarp::dev::ReturnValue XTrainer::getPosLimits(int axis, double * min, double * m
     }
     else
     {
-        *min = result.value() * 360.0 / m_encoderPulses - m_offsets[axis];
+        *min = result.value() / std::abs(reductions[axis]) - m_offsets[axis];
     }
 
     if (auto result = motors[axis]->getMaxPositionLimit(); !result.isSuccess())
@@ -58,7 +60,7 @@ yarp::dev::ReturnValue XTrainer::getPosLimits(int axis, double * min, double * m
     }
     else
     {
-        *max = result.value() * 360.0 / m_encoderPulses - m_offsets[axis];
+        *max = result.value() / std::abs(reductions[axis]) - m_offsets[axis];
     }
 
     return yarp::dev::ReturnValue_ok;

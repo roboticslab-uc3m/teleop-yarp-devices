@@ -123,11 +123,6 @@ bool XTrainer::open(yarp::os::Searchable & config)
     {
         yCIInfo(XTR, id()) << "Using extra motor with ID" << m_extraId;
         motors.push_back(connector->createMotor(m_extraId)); // new size: N_JOYPAD_AXES + 1
-
-        if (m_extraReverse)
-        {
-            motors.back()->setDirection(dynamixel::Direction::REVERSE);
-        }
     }
 
     for (const auto & motor : motors)
@@ -137,6 +132,17 @@ bool XTrainer::open(yarp::os::Searchable & config)
         auto modelName = motor->getModelName();
 
         yCIInfo(XTR, id()) << "Got motor ID" << motorId << "with model number" << modelNumber << "and model name" << modelName;
+
+        if (auto result = connector->read1ByteData(motorId, 10); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to read drive mode from motor ID" << motorId << "with error:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            auto direction = (result.value() & 0b00000001) ? -1 : 1; // -1 for reversed, 1 for normal
+            reductions.push_back(direction * m_encoderPulses / 360.0);
+        }
     }
 
     lastJointPositions.resize(N_JOYPAD_AXES);

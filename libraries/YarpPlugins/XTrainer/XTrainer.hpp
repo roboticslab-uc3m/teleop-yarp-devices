@@ -178,6 +178,7 @@ private:
 
     std::unique_ptr<dynamixel::Connector> connector {nullptr};
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;
+    std::vector<double> reductions; // positive: normal, negative: reversed
 
     std::vector<double> lastJointPositions;
     std::vector<double> lastButtonStates;
