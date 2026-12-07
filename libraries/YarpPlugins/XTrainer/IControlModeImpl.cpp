@@ -2,7 +2,7 @@
 
 #include "XTrainer.hpp"
 
-#include <algorithm> // std::find
+#include <algorithm> // std::find, std::transform
 #include <numeric> // std::iota
 
 #include <yarp/os/LogStream.h>
@@ -225,6 +225,15 @@ yarp::dev::ReturnValue XTrainer::setControlModes(const std::vector<int> & joints
     {
         dxlModes.push_back(yarpToDynamixelControlMode(mode));
     }
+
+    std::vector<std::string> modesStr(modes.size());
+
+    std::transform(modes.begin(), modes.end(), modesStr.begin(), [](auto mode)
+    {
+        return yarp::os::Vocab32::decode(static_cast<yarp::conf::vocab32_t>(mode));
+    });
+
+    yCIDebug(XTR, id()) << "Setting control modes of joint(s)" << joints << "to" << modesStr;
 
     std::lock_guard lock(dxlMutex);
 
