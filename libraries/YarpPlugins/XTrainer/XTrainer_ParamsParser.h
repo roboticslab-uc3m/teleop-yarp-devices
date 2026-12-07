@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Sat Dec  5 21:27:10 2026
+// Generated on: Mon Dec  7 21:43:28 2026
 
 
 #ifndef XTRAINER_PARAMSPARSER_H
@@ -28,14 +28,14 @@
 * | -          | port           | string         | -     | /dev/ttyACM0    | 1        | Name of the serial port                     | -                 |
 * | -          | baudrate       | int            | -     | 2000000         | 1        | Baud rate of the serial port                | -                 |
 * | -          | motorIds       | vector<int>    | -     | (1 2 4 5 6 7 8) | 1        | Motor IDs                                   | 7th axis: trigger |
-* | -          | extraId        | int            | -     | 3               | 0        | Extra motor ID                              | -1: not used      |
-* | -          | encoderPulses  | int            | -     | 4096            | 1        | Number of encoder pulses per revolution     | check .model file |
-* | -          | velocityRatio  | double         | deg/s | 1.373329569     | 1        | Factor to apply to velocity measurements    | check .model file |
-* | -          | offsets        | vector<double> | deg   | (0 0 0 0 0 0 0) | 0        | Offsets to apply to each motor              | -                 |
-* | -          | mins           | vector<double> | deg   | (0 0 0 0 0 0 0) | 0        | Minimum allowed positions for each motor    | -                 |
-* | -          | maxs           | vector<double> | deg   | (0 0 0 0 0 0 0) | 0        | Maximum allowed positions for each motor    | -                 |
+* | -          | extraId        | int            | -     | 3               | 1        | Extra motor ID                              | -1: not used      |
+* | -          | encoderPulses  | int            | -     | 4096            | 0        | Number of encoder pulses per revolution     | check .model file |
+* | -          | velocityRatio  | double         | deg/s | 1.373329569     | 0        | Factor to apply to velocity measurements    | check .model file |
+* | -          | offsets        | vector<double> | deg   | (0 0 0 0 0 0 0) | 1        | Offsets to apply to each motor              | -                 |
+* | -          | mins           | vector<double> | deg   | (0 0 0 0 0 0 0) | 1        | Minimum allowed positions for each motor    | -                 |
+* | -          | maxs           | vector<double> | deg   | (0 0 0 0 0 0 0) | 1        | Maximum allowed positions for each motor    | -                 |
 * | -          | period         | double         | s     | 0.01            | 0        | Period of the encoder acquisition loop      | -                 |
-* | -          | torqueSwitchId | int            | -     | -1              | 0        | ID of button used as torque switch (on/off) | valid: '0' or '1' |
+* | -          | torqueSwitchId | int            | -     | -1              | 0        | ID of button used as torque switch (on/off) | -1: not used      |
 *
 * The device can be launched by yarpdev using one of the following examples (with and without all optional parameters):
 * \code{.unparsed}
@@ -43,7 +43,7 @@
 * \endcode
 *
 * \code{.unparsed}
-* yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --encoderPulses 4096 --velocityRatio 1.373329569
+* yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \"
 * \endcode
 *
 */

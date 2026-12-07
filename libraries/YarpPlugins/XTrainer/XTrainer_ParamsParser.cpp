@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Sat Dec  5 21:27:10 2026
+// Generated on: Mon Dec  7 21:43:28 2026
 
 
 #include "XTrainer_ParamsParser.h"
@@ -303,7 +303,9 @@ bool      XTrainer_ParamsParser::parseParams(const yarp::os::Searchable & config
         }
         else
         {
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'extraId' using DEFAULT value:" << m_extraId;
+            yCError(XTrainerParamsCOMPONENT) << "Mandatory parameter 'extraId' not found!";
+            yCError(XTrainerParamsCOMPONENT) << "Description of the parameter: Extra motor ID";
+            return false;
         }
         prop_check.unput("extraId");
     }
@@ -317,9 +319,7 @@ bool      XTrainer_ParamsParser::parseParams(const yarp::os::Searchable & config
         }
         else
         {
-            yCError(XTrainerParamsCOMPONENT) << "Mandatory parameter 'encoderPulses' not found!";
-            yCError(XTrainerParamsCOMPONENT) << "Description of the parameter: Number of encoder pulses per revolution";
-            return false;
+            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'encoderPulses' using DEFAULT value:" << m_encoderPulses;
         }
         prop_check.unput("encoderPulses");
     }
@@ -333,10 +333,7 @@ bool      XTrainer_ParamsParser::parseParams(const yarp::os::Searchable & config
         }
         else
         {
-            yCError(XTrainerParamsCOMPONENT) << "Mandatory parameter 'velocityRatio' not found!";
-            yCError(XTrainerParamsCOMPONENT) << "Description of the parameter: Factor to apply to velocity measurements";
-            yCError(XTrainerParamsCOMPONENT) << "Remember: Units for this parameter are: 'deg/s'";
-            return false;
+            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'velocityRatio' using DEFAULT value:" << m_velocityRatio;
         }
         prop_check.unput("velocityRatio");
     }
@@ -365,7 +362,10 @@ bool      XTrainer_ParamsParser::parseParams(const yarp::os::Searchable & config
         }
         else
         {
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'offsets' using DEFAULT value:" << m_offsets;
+            yCError(XTrainerParamsCOMPONENT) << "Mandatory parameter 'offsets' not found!";
+            yCError(XTrainerParamsCOMPONENT) << "Description of the parameter: Offsets to apply to each motor";
+            yCError(XTrainerParamsCOMPONENT) << "Remember: Units for this parameter are: 'deg'";
+            return false;
         }
         prop_check.unput("offsets");
     }
@@ -394,7 +394,10 @@ bool      XTrainer_ParamsParser::parseParams(const yarp::os::Searchable & config
         }
         else
         {
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'mins' using DEFAULT value:" << m_mins;
+            yCError(XTrainerParamsCOMPONENT) << "Mandatory parameter 'mins' not found!";
+            yCError(XTrainerParamsCOMPONENT) << "Description of the parameter: Minimum allowed positions for each motor";
+            yCError(XTrainerParamsCOMPONENT) << "Remember: Units for this parameter are: 'deg'";
+            return false;
         }
         prop_check.unput("mins");
     }
@@ -423,7 +426,10 @@ bool      XTrainer_ParamsParser::parseParams(const yarp::os::Searchable & config
         }
         else
         {
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'maxs' using DEFAULT value:" << m_maxs;
+            yCError(XTrainerParamsCOMPONENT) << "Mandatory parameter 'maxs' not found!";
+            yCError(XTrainerParamsCOMPONENT) << "Description of the parameter: Maximum allowed positions for each motor";
+            yCError(XTrainerParamsCOMPONENT) << "Remember: Units for this parameter are: 'deg'";
+            return false;
         }
         prop_check.unput("maxs");
     }
@@ -507,6 +513,6 @@ std::string      XTrainer_ParamsParser::getDocumentationOfDeviceParams() const
     doc = doc + std::string("Here are some examples of invocation command with yarpdev, with all params:\n");
     doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --encoderPulses 4096 --velocityRatio 1.373329569 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1\n";
     doc = doc + std::string("Using only mandatory params:\n");
-    doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --encoderPulses 4096 --velocityRatio 1.373329569\n";
+    doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \"\n";
     doc = doc + std::string("=============================================\n\n");    return doc;
 }
