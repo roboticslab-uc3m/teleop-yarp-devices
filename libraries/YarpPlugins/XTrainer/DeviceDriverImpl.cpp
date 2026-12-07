@@ -145,6 +145,32 @@ bool XTrainer::open(yarp::os::Searchable & config)
         }
     }
 
+    {
+        int dualMotorMain, dualMotorSecondary;
+
+        if (auto result = motors[DUAL_MOTOR_AXIS_IDX]->getPresentPosition(); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to get present position for dual motor main axis:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            dualMotorMain = result.value();
+        }
+
+        if (auto result = motors[EXTRA_MOTOR_IDX]->getPresentPosition(); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to get present position for dual motor secondary axis:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            dualMotorSecondary = result.value();
+        }
+
+        dualMotorOffset = 0.5 * (dualMotorMain + dualMotorSecondary) / reductions[DUAL_MOTOR_AXIS_IDX];
+    }
+
     lastJointPositions.resize(N_JOYPAD_AXES);
     lastButtonStates.resize(N_JOYPAD_BUTTONS);
 

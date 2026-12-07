@@ -187,6 +187,8 @@ private:
     std::mutex axisMutex;
     std::mutex buttonMutex;
 
+    double dualMotorOffset {0.0};
+
     static constexpr int EXTRA_MOTOR_NOT_USED = -1;
     static constexpr int TORQUE_SWITCH_DISABLED = -1;
 };
