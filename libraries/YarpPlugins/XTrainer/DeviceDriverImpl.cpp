@@ -87,6 +87,27 @@ bool XTrainer::open(yarp::os::Searchable & config)
         return false;
     }
 
+    if (m_mins.size() != N_JOYPAD_AXES)
+    {
+        yCIError(XTR, id()) << "Invalid number of minimum positions, expected" << N_JOYPAD_AXES << "but got" << m_mins.size();
+        return false;
+    }
+
+    if (m_maxs.size() != N_JOYPAD_AXES)
+    {
+        yCIError(XTR, id()) << "Invalid number of maximum positions, expected" << N_JOYPAD_AXES << "but got" << m_maxs.size();
+        return false;
+    }
+
+    for (auto i = 0; i < N_JOYPAD_AXES; i++)
+    {
+        if (m_mins[i] > m_maxs[i])
+        {
+            yCIError(XTR, id()) << "Invalid min/max range for motor" << i << "because" << m_mins[i] << "(min) >" << m_maxs[i] << "(max)";
+            return false;
+        }
+    }
+
     if (m_period <= 0.0)
     {
         yCIError(XTR, id()) << "Invalid period:" << m_period;

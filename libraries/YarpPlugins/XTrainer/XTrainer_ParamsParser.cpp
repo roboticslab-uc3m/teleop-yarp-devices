@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Sat Dec  5 20:51:44 2026
+// Generated on: Sat Dec  5 21:27:10 2026
 
 
 #include "XTrainer_ParamsParser.h"
@@ -60,6 +60,44 @@ XTrainer_ParamsParser::XTrainer_ParamsParser()
         }
     }
 
+    //Default value of parametermins
+    {
+        m_mins.clear();
+        yarp::os::Value tempVal;
+        tempVal.fromString(m_mins_defaultValue.c_str());
+        yarp::os::Bottle* tempBot = tempVal.asList();
+        if (tempBot && tempBot->size()!=0)
+        {
+            for (size_t i=0; i<tempBot->size(); i++)
+            {
+                m_mins.push_back(tempBot->get(i).asFloat64());
+            }
+        }
+        else
+        {
+             yError() <<"parameter 'mins' is not a properly formatted bottle";
+        }
+    }
+
+    //Default value of parametermaxs
+    {
+        m_maxs.clear();
+        yarp::os::Value tempVal;
+        tempVal.fromString(m_maxs_defaultValue.c_str());
+        yarp::os::Bottle* tempBot = tempVal.asList();
+        if (tempBot && tempBot->size()!=0)
+        {
+            for (size_t i=0; i<tempBot->size(); i++)
+            {
+                m_maxs.push_back(tempBot->get(i).asFloat64());
+            }
+        }
+        else
+        {
+             yError() <<"parameter 'maxs' is not a properly formatted bottle";
+        }
+    }
+
 }
 
 
@@ -73,6 +111,8 @@ std::vector<std::string> XTrainer_ParamsParser::getListOfParams() const
     params.push_back("encoderPulses");
     params.push_back("velocityRatio");
     params.push_back("offsets");
+    params.push_back("mins");
+    params.push_back("maxs");
     params.push_back("period");
     params.push_back("torqueSwitchId");
     return params;
@@ -123,6 +163,30 @@ bool XTrainer_ParamsParser::getParamValue(const std::string& paramName, std::str
         std::ostringstream oss;
         oss << "( ";
         for (auto x : m_offsets)
+        {
+            oss << x << " ";
+        }
+        oss << " )";
+        paramValue = oss.str();
+        return true;
+    }
+    if (paramName =="mins")
+    {
+        std::ostringstream oss;
+        oss << "( ";
+        for (auto x : m_mins)
+        {
+            oss << x << " ";
+        }
+        oss << " )";
+        paramValue = oss.str();
+        return true;
+    }
+    if (paramName =="maxs")
+    {
+        std::ostringstream oss;
+        oss << "( ";
+        for (auto x : m_maxs)
         {
             oss << x << " ";
         }
@@ -306,6 +370,64 @@ bool      XTrainer_ParamsParser::parseParams(const yarp::os::Searchable & config
         prop_check.unput("offsets");
     }
 
+    //Parser of parameter mins
+    {
+        if (config.check("mins"))
+        {
+            {
+                m_mins.clear();
+                yarp::os::Bottle* tempBot = config.find("mins").asList();
+                if (tempBot)
+                {
+                    std::string tempBots = tempBot->toString();
+                    for (size_t i=0; i<tempBot->size(); i++)
+                    {
+                        m_mins.push_back(tempBot->get(i).asFloat64());
+                    }
+                }
+                else
+                {
+                     yCError(XTrainerParamsCOMPONENT) <<"parameter 'mins' is not a properly formatted bottle";
+                }
+            }
+            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'mins' using value:" << m_mins;
+        }
+        else
+        {
+            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'mins' using DEFAULT value:" << m_mins;
+        }
+        prop_check.unput("mins");
+    }
+
+    //Parser of parameter maxs
+    {
+        if (config.check("maxs"))
+        {
+            {
+                m_maxs.clear();
+                yarp::os::Bottle* tempBot = config.find("maxs").asList();
+                if (tempBot)
+                {
+                    std::string tempBots = tempBot->toString();
+                    for (size_t i=0; i<tempBot->size(); i++)
+                    {
+                        m_maxs.push_back(tempBot->get(i).asFloat64());
+                    }
+                }
+                else
+                {
+                     yCError(XTrainerParamsCOMPONENT) <<"parameter 'maxs' is not a properly formatted bottle";
+                }
+            }
+            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'maxs' using value:" << m_maxs;
+        }
+        else
+        {
+            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'maxs' using DEFAULT value:" << m_maxs;
+        }
+        prop_check.unput("maxs");
+    }
+
     //Parser of parameter period
     {
         if (config.check("period"))
@@ -377,11 +499,13 @@ std::string      XTrainer_ParamsParser::getDocumentationOfDeviceParams() const
     doc = doc + std::string("'encoderPulses': Number of encoder pulses per revolution\n");
     doc = doc + std::string("'velocityRatio': Factor to apply to velocity measurements\n");
     doc = doc + std::string("'offsets': Offsets to apply to each motor\n");
+    doc = doc + std::string("'mins': Minimum allowed positions for each motor\n");
+    doc = doc + std::string("'maxs': Maximum allowed positions for each motor\n");
     doc = doc + std::string("'period': Period of the encoder acquisition loop\n");
     doc = doc + std::string("'torqueSwitchId': ID of button used as torque switch (on/off)\n");
     doc = doc + std::string("\n");
     doc = doc + std::string("Here are some examples of invocation command with yarpdev, with all params:\n");
-    doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --encoderPulses 4096 --velocityRatio 1.373329569 --offsets \" (0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1\n";
+    doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --encoderPulses 4096 --velocityRatio 1.373329569 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1\n";
     doc = doc + std::string("Using only mandatory params:\n");
     doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --encoderPulses 4096 --velocityRatio 1.373329569\n";
     doc = doc + std::string("=============================================\n\n");    return doc;

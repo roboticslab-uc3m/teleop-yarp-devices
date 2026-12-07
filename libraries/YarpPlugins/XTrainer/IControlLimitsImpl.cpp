@@ -14,24 +14,16 @@ yarp::dev::ReturnValue XTrainer::setPosLimits(int axis, double min, double max)
 {
     CHECK_JOINT(axis);
 
-    std::lock_guard lock(dxlMutex);
-
-    if (auto result = motors[axis]->setMinPositionLimit((min + m_offsets[axis]) * std::abs(reductions[axis])); !result.isSuccess())
+    if (min >= max)
     {
-        yCIError(XTR, id()) << "Failed to set minimum position limit:" << dynamixel::getErrorMessage(result.error());
+        yCIError(XTR, id()) << "Invalid position limits:" << min << "(min) is greater than or equal to" << max << "(max)";
         return yarp::dev::ReturnValue_error_method_failed;
     }
 
-    yCIInfo(XTR, id()) << "Minimum position limit set to" << min;
+    m_mins[axis] = min;
+    m_maxs[axis] = max;
 
-    if (auto result = motors[axis]->setMaxPositionLimit((max + m_offsets[axis]) * std::abs(reductions[axis])); !result.isSuccess())
-    {
-        yCIError(XTR, id()) << "Failed to set maximum position limit:" << dynamixel::getErrorMessage(result.error());
-        return yarp::dev::ReturnValue_error_method_failed;
-    }
-
-    yCIInfo(XTR, id()) << "Maximum position limit set to" << max;
-
+    yCIInfo(XTR, id()) << "Position limits set to" << min << "(min) and" << max << "(max)";
     return yarp::dev::ReturnValue_ok;
 }
 
@@ -41,27 +33,8 @@ yarp::dev::ReturnValue XTrainer::getPosLimits(int axis, double * min, double * m
 {
     CHECK_JOINT(axis);
 
-    std::lock_guard lock(dxlMutex);
-
-    if (auto result = motors[axis]->getMinPositionLimit(); !result.isSuccess())
-    {
-        yCIError(XTR, id()) << "Failed to get minimum position limit:" << dynamixel::getErrorMessage(result.error());
-        return yarp::dev::ReturnValue_error_method_failed;
-    }
-    else
-    {
-        *min = result.value() / std::abs(reductions[axis]) - m_offsets[axis];
-    }
-
-    if (auto result = motors[axis]->getMaxPositionLimit(); !result.isSuccess())
-    {
-        yCIError(XTR, id()) << "Failed to get maximum position limit:" << dynamixel::getErrorMessage(result.error());
-        return yarp::dev::ReturnValue_error_method_failed;
-    }
-    else
-    {
-        *max = result.value() / std::abs(reductions[axis]) - m_offsets[axis];
-    }
+    *min = m_mins[axis];
+    *max = m_maxs[axis];
 
     return yarp::dev::ReturnValue_ok;
 }
