@@ -2,9 +2,7 @@
 
 #include "XTrainer.hpp"
 
-#include <cmath> // std::max
-
-#include <algorithm> // std::any_of
+#include <algorithm> // std::any_of, std::clamp
 
 #include <yarp/os/LogStream.h>
 
@@ -68,8 +66,8 @@ void XTrainer::run()
                 jointPositionsBuffer[i] = result.value()[i].value() / reductions[i] - m_offsets[i];
             }
 
-            // make the trigger range from exact 0.0
-            jointPositionsBuffer[N_JOYPAD_AXES - 1] = std::max(jointPositionsBuffer[N_JOYPAD_AXES - 1], 0.0);
+            auto normalized = jointPositionsBuffer[N_JOYPAD_AXES - 1] / (m_maxs[N_JOYPAD_AXES - 1] - m_mins[N_JOYPAD_AXES - 1]);
+            jointPositionsBuffer[N_JOYPAD_AXES - 1] = std::clamp(normalized, 0.0, 1.0);
         }
     }
 
