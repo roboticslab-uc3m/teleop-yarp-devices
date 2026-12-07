@@ -180,14 +180,15 @@ private:
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;
     std::vector<double> reductions; // positive: normal, negative: reversed
 
-    std::vector<double> lastJointPositions;
-    std::vector<double> lastButtonStates;
+    double dualMotorOffset {0.0};
+
+    std::vector<double> lastJointPositions {N_JOYPAD_AXES};
+    std::vector<double> lastButtonStates {N_JOYPAD_BUTTONS};
+    bool lastSafetySwitchState {false};
 
     std::mutex dxlMutex;
     std::mutex axisMutex;
     std::mutex buttonMutex;
-
-    double dualMotorOffset {0.0};
 
     static constexpr int EXTRA_MOTOR_NOT_USED = -1;
     static constexpr int TORQUE_SWITCH_DISABLED = -1;

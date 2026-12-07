@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Mon Dec  7 21:43:28 2026
+// Generated on: Mon Dec  7 23:39:23 2026
 
 
 #include "XTrainer_ParamsParser.h"
@@ -115,6 +115,7 @@ std::vector<std::string> XTrainer_ParamsParser::getListOfParams() const
     params.push_back("maxs");
     params.push_back("period");
     params.push_back("torqueSwitchId");
+    params.push_back("useSafetySwitch");
     return params;
 }
 
@@ -202,6 +203,12 @@ bool XTrainer_ParamsParser::getParamValue(const std::string& paramName, std::str
     if (paramName =="torqueSwitchId")
     {
         paramValue = std::to_string(m_torqueSwitchId);
+        return true;
+    }
+    if (paramName =="useSafetySwitch")
+    {
+        if (m_useSafetySwitch==true) paramValue = "true";
+        else paramValue = "false";
         return true;
     }
 
@@ -462,6 +469,20 @@ bool      XTrainer_ParamsParser::parseParams(const yarp::os::Searchable & config
         prop_check.unput("torqueSwitchId");
     }
 
+    //Parser of parameter useSafetySwitch
+    {
+        if (config.check("useSafetySwitch"))
+        {
+            m_useSafetySwitch = config.find("useSafetySwitch").asBool();
+            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'useSafetySwitch' using value:" << m_useSafetySwitch;
+        }
+        else
+        {
+            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'useSafetySwitch' using DEFAULT value:" << m_useSafetySwitch;
+        }
+        prop_check.unput("useSafetySwitch");
+    }
+
     /*
     //This code check if the user set some parameter which are not check by the parser
     //If the parser is set in strict mode, this will generate an error
@@ -509,9 +530,10 @@ std::string      XTrainer_ParamsParser::getDocumentationOfDeviceParams() const
     doc = doc + std::string("'maxs': Maximum allowed positions for each motor\n");
     doc = doc + std::string("'period': Period of the encoder acquisition loop\n");
     doc = doc + std::string("'torqueSwitchId': ID of button used as torque switch (on/off)\n");
+    doc = doc + std::string("'useSafetySwitch': Use the infrared sensor on the handle\n");
     doc = doc + std::string("\n");
     doc = doc + std::string("Here are some examples of invocation command with yarpdev, with all params:\n");
-    doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --encoderPulses 4096 --velocityRatio 1.373329569 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1\n";
+    doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --encoderPulses 4096 --velocityRatio 1.373329569 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1 --useSafetySwitch true\n";
     doc = doc + std::string("Using only mandatory params:\n");
     doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \"\n";
     doc = doc + std::string("=============================================\n\n");    return doc;

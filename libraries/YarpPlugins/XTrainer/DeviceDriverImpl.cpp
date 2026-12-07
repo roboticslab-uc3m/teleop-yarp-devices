@@ -123,6 +123,11 @@ bool XTrainer::open(yarp::os::Searchable & config)
         m_torqueSwitchId = TORQUE_SWITCH_DISABLED;
     }
 
+    if (m_useSafetySwitch)
+    {
+        yCIInfo(XTR, id()) << "Using safety switch, the user must hold the controller to enable both buttons and the trigger";
+    }
+
     try
     {
         connector = std::make_unique<dynamixel::Connector>(m_port, m_baudrate);
@@ -199,9 +204,6 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
         dualMotorOffset = 0.5 * (dualMotorMain + dualMotorSecondary) / reductions[DUAL_MOTOR_AXIS_IDX];
     }
-
-    lastJointPositions.resize(N_JOYPAD_AXES);
-    lastButtonStates.resize(N_JOYPAD_BUTTONS);
 
     if (!yarp::os::PeriodicThread::setPeriod(m_period) || !yarp::os::PeriodicThread::start())
     {

@@ -12,4 +12,5 @@
     <param name="maxs">(160 160 160 160 160 160 50)</param>
     <param name="period">0.01</param>
     <param name="torqueSwitchId">0</param>
+    <param name="useSafetySwitch">true</param>
 </device>
