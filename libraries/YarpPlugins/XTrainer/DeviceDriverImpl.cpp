@@ -102,7 +102,15 @@ bool XTrainer::open(yarp::os::Searchable & config)
         m_torqueSwitchId = TORQUE_SWITCH_DISABLED;
     }
 
-    connector = std::make_unique<dynamixel::Connector>(m_port, m_baudrate);
+    try
+    {
+        connector = std::make_unique<dynamixel::Connector>(m_port, m_baudrate);
+    }
+    catch (const dynamixel::DxlRuntimeError & e)
+    {
+        yCIError(XTR, id()) << "Failed to create connector:" << e.what();
+        return false;
+    }
 
     if (auto result = connector->broadcastPing(); result.isSuccess())
     {
