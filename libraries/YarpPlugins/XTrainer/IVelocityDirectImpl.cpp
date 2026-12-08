@@ -2,6 +2,8 @@
 
 #include "XTrainer.hpp"
 
+#include <cmath> // std::copysign
+
 #include <numeric> // std::iota
 
 #include <yarp/os/LogStream.h>
@@ -23,7 +25,7 @@ yarp::dev::ReturnValue XTrainer::setRefVelocity(int j, double ref)
 
     std::lock_guard lock(dxlMutex);
 
-    if (auto result = motors[j]->setGoalVelocity(ref / m_velocityRatio); !result.isSuccess())
+    if (auto result = motors[j]->setGoalVelocity(ref / m_velocityRatio * std::copysign(1.0, reductions[j])); !result.isSuccess())
     {
         yCIError(XTR, id()) << "Failed to set velocity:" << dynamixel::getErrorMessage(result.error());
         return yarp::dev::ReturnValue_error_method_failed;
@@ -51,11 +53,11 @@ yarp::dev::ReturnValue XTrainer::setRefVelocity(const std::vector<int> & jnts, c
 
     for (auto i = 0; i < jnts.size(); i++)
     {
-        executor->addCmd(motors[jnts[i]]->stageSetGoalVelocity(vels[i] / m_velocityRatio));
+        executor->addCmd(motors[jnts[i]]->stageSetGoalVelocity(vels[i] / m_velocityRatio * std::copysign(1.0, reductions[jnts[i]])));
 
         if (jnts[i] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
         {
-            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalVelocity(vels[i] / m_velocityRatio));
+            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalVelocity(vels[i] / m_velocityRatio * std::copysign(1.0, reductions[EXTRA_MOTOR_IDX])));
         }
     }
 

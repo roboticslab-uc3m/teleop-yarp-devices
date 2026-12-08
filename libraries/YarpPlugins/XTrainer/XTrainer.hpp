@@ -178,9 +178,13 @@ private:
 
     std::unique_ptr<dynamixel::Connector> connector {nullptr};
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;
+    std::vector<double> reductions; // positive: normal, negative: reversed
 
-    std::vector<double> lastJointPositions;
-    std::vector<double> lastButtonStates;
+    double dualMotorOffset {0.0};
+
+    std::vector<double> lastJointPositions {N_JOYPAD_AXES};
+    std::vector<double> lastButtonStates {N_JOYPAD_BUTTONS};
+    bool lastSafetySwitchState {false};
 
     std::mutex dxlMutex;
     std::mutex axisMutex;

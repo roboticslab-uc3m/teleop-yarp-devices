@@ -87,6 +87,27 @@ bool XTrainer::open(yarp::os::Searchable & config)
         return false;
     }
 
+    if (m_mins.size() != N_JOYPAD_AXES)
+    {
+        yCIError(XTR, id()) << "Invalid number of minimum positions, expected" << N_JOYPAD_AXES << "but got" << m_mins.size();
+        return false;
+    }
+
+    if (m_maxs.size() != N_JOYPAD_AXES)
+    {
+        yCIError(XTR, id()) << "Invalid number of maximum positions, expected" << N_JOYPAD_AXES << "but got" << m_maxs.size();
+        return false;
+    }
+
+    for (auto i = 0; i < N_JOYPAD_AXES; i++)
+    {
+        if (m_mins[i] > m_maxs[i])
+        {
+            yCIError(XTR, id()) << "Invalid min/max range for motor" << i << "because" << m_mins[i] << "(min) >" << m_maxs[i] << "(max)";
+            return false;
+        }
+    }
+
     if (m_period <= 0.0)
     {
         yCIError(XTR, id()) << "Invalid period:" << m_period;
@@ -102,7 +123,20 @@ bool XTrainer::open(yarp::os::Searchable & config)
         m_torqueSwitchId = TORQUE_SWITCH_DISABLED;
     }
 
-    connector = std::make_unique<dynamixel::Connector>(m_port, m_baudrate);
+    if (m_useSafetySwitch)
+    {
+        yCIInfo(XTR, id()) << "Using safety switch, the user must hold the controller to enable both buttons and the trigger";
+    }
+
+    try
+    {
+        connector = std::make_unique<dynamixel::Connector>(m_port, m_baudrate);
+    }
+    catch (const dynamixel::DxlRuntimeError & e)
+    {
+        yCIError(XTR, id()) << "Failed to create connector:" << e.what();
+        return false;
+    }
 
     if (auto result = connector->broadcastPing(); result.isSuccess())
     {
@@ -123,11 +157,6 @@ bool XTrainer::open(yarp::os::Searchable & config)
     {
         yCIInfo(XTR, id()) << "Using extra motor with ID" << m_extraId;
         motors.push_back(connector->createMotor(m_extraId)); // new size: N_JOYPAD_AXES + 1
-
-        if (m_extraReverse)
-        {
-            motors.back()->setDirection(dynamixel::Direction::REVERSE);
-        }
     }
 
     for (const auto & motor : motors)
@@ -137,10 +166,44 @@ bool XTrainer::open(yarp::os::Searchable & config)
         auto modelName = motor->getModelName();
 
         yCIInfo(XTR, id()) << "Got motor ID" << motorId << "with model number" << modelNumber << "and model name" << modelName;
+
+        if (auto result = connector->read1ByteData(motorId, 10); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to read drive mode from motor ID" << motorId << "with error:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            auto direction = (result.value() & 0b00000001) ? -1 : 1; // -1 for reversed, 1 for normal
+            reductions.push_back(direction * m_encoderPulses / 360.0);
+        }
     }
 
-    lastJointPositions.resize(N_JOYPAD_AXES);
-    lastButtonStates.resize(N_JOYPAD_BUTTONS);
+    {
+        int dualMotorMain, dualMotorSecondary;
+
+        if (auto result = motors[DUAL_MOTOR_AXIS_IDX]->getPresentPosition(); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to get present position for dual motor main axis:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            dualMotorMain = result.value();
+        }
+
+        if (auto result = motors[EXTRA_MOTOR_IDX]->getPresentPosition(); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to get present position for dual motor secondary axis:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            dualMotorSecondary = result.value();
+        }
+
+        dualMotorOffset = 0.5 * (dualMotorMain + dualMotorSecondary) / reductions[DUAL_MOTOR_AXIS_IDX];
+    }
 
     if (!yarp::os::PeriodicThread::setPeriod(m_period) || !yarp::os::PeriodicThread::start())
     {

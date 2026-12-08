@@ -2,7 +2,7 @@
 
 #include "XTrainer.hpp"
 
-#include <cmath>
+#include <cmath> // std::copysign
 
 #include <algorithm> // std::copy
 
@@ -39,8 +39,13 @@ yarp::dev::ReturnValue XTrainer::resetEncoders()
 yarp::dev::ReturnValue XTrainer::setEncoder(int j, double val)
 {
     CHECK_JOINT(j);
+
+    axisMutex.lock();
+    auto localValue = lastJointPositions[j];
+    axisMutex.unlock();
+
     std::lock_guard lock(dxlMutex);
-    m_offsets[j] += val;
+    m_offsets[j] += localValue - val;
     return yarp::dev::ReturnValue_ok;
 }
 
@@ -48,11 +53,15 @@ yarp::dev::ReturnValue XTrainer::setEncoder(int j, double val)
 
 yarp::dev::ReturnValue XTrainer::setEncoders(const double * vals)
 {
+    axisMutex.lock();
+    auto localValue = lastJointPositions;
+    axisMutex.unlock();
+
     std::lock_guard lock(dxlMutex);
 
     for (auto i = 0; i < N_CBOARD_AXES; i++)
     {
-        m_offsets[i] += vals[i];
+        m_offsets[i] += localValue[i] - vals[i];
     }
 
     return yarp::dev::ReturnValue_ok;
@@ -92,7 +101,7 @@ yarp::dev::ReturnValue XTrainer::getEncoderSpeed(int j, double * sp)
     }
     else
     {
-        *sp = result.value() * m_velocityRatio;
+        *sp = result.value() * m_velocityRatio * std::copysign(1.0, reductions[j]);
     }
 
     return yarp::dev::ReturnValue_ok;
@@ -120,7 +129,7 @@ yarp::dev::ReturnValue XTrainer::getEncoderSpeeds(double * spds)
     {
         for (auto i = 0; i < N_CBOARD_AXES; i++)
         {
-            spds[i] = result.value()[i].value() * m_velocityRatio;
+            spds[i] = result.value()[i].value() * m_velocityRatio * std::copysign(1.0, reductions[i]);
         }
     }
 

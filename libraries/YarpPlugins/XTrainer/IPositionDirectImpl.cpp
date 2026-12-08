@@ -23,7 +23,7 @@ yarp::dev::ReturnValue XTrainer::setPosition(int j, double ref)
 
     std::lock_guard lock(dxlMutex);
 
-    if (auto result = motors[j]->setGoalPosition(ref * m_encoderPulses / 360.0 + m_offsets[j]); !result.isSuccess())
+    if (auto result = motors[j]->setGoalPosition((ref + m_offsets[j]) * reductions[j]); !result.isSuccess())
     {
         yCIError(XTR, id()) << "Failed to set position:" << dynamixel::getErrorMessage(result.error());
         return yarp::dev::ReturnValue_error_method_failed;
@@ -51,11 +51,12 @@ yarp::dev::ReturnValue XTrainer::setPositions(int n_joint, const int * joints, c
 
     for (auto i = 0; i < n_joint; i++)
     {
-        executor->addCmd(motors[joints[i]]->stageSetGoalPosition(refs[i] * m_encoderPulses / 360.0 + m_offsets[joints[i]]));
+        executor->addCmd(motors[joints[i]]->stageSetGoalPosition((refs[i] + m_offsets[joints[i]]) * reductions[joints[i]]));
 
         if (joints[i] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
         {
-            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPosition((refs[i] + m_extraOffset) * m_encoderPulses / 360.0 + m_offsets[i]));
+            // note the negative sign for the reduction (both motors are opposed to each other)
+            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPosition((2 * dualMotorOffset - refs[i] + m_offsets[i]) * -reductions[i]));
         }
     }
 
