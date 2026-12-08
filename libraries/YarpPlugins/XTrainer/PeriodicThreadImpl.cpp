@@ -2,6 +2,8 @@
 
 #include "XTrainer.hpp"
 
+#include <cmath> // std::copysign
+
 #include <algorithm> // std::any_of, std::clamp
 #include <optional>
 
@@ -45,9 +47,6 @@ void XTrainer::run()
 {
     std::optional<bool> safetySwitchOpt;
 
-    std::vector<double> buttonStatesBuffer(N_JOYPAD_BUTTONS);
-    std::vector<double> jointPositionsBuffer(N_JOYPAD_AXES);
-
     {
         std::lock_guard lock(dxlMutex);
 
@@ -88,6 +87,7 @@ void XTrainer::run()
         else
         {
             yCIWarningThrottle(XTR, id(), THROTTLE) << "Invalid button state received:" << rxBuffer << ret;
+            buttonStatesBuffer[0] = buttonStatesBuffer[1] = 0.0; // reset button state
         }
     }
 
@@ -123,46 +123,55 @@ void XTrainer::run()
     {
         std::lock_guard lock(dxlMutex);
 
-        auto executor = connector->createGroupExecutor();
-
-        for (auto i = 0; i < N_JOYPAD_AXES; i++)
-        {
-            executor->addCmd(motors[i]->stageGetPresentPosition());
-        }
-
-        if (auto result = executor->executeRead(); !result.isSuccess())
-        {
-            yCIErrorThrottle(XTR, id(), THROTTLE) << "Failed to get encoders:" << dynamixel::getErrorMessage(result.error());
-        }
-        else
+        if (syncRead->txRxPacket() == COMM_SUCCESS)
         {
             for (auto i = 0; i < N_JOYPAD_AXES; i++)
             {
-                jointPositionsBuffer[i] = result.value()[i].value() / reductions[i] - m_offsets[i];
-            }
+                const auto id = motors[i]->getID();
 
-            if (!m_useSafetySwitch || (safetySwitchOpt.has_value() && safetySwitchOpt.value()))
-            {
-                auto normalized = jointPositionsBuffer[N_JOYPAD_AXES - 1] / (m_maxs[N_JOYPAD_AXES - 1] - m_mins[N_JOYPAD_AXES - 1]);
-                jointPositionsBuffer[N_JOYPAD_AXES - 1] = std::clamp(normalized, 0.0, 1.0);
+                if (syncRead->isAvailable(id, 124, 2) &&
+                    syncRead->isAvailable(id, 128, 4) &&
+                    syncRead->isAvailable(id, 132, 4))
+                {
+                    jointDutyCyclesBuffer[i] = syncRead->getData(id, 124, 2);
+                    jointVelocitiesBuffer[i] = syncRead->getData(id, 128, 4);
+                    jointPositionsBuffer[i] = syncRead->getData(id, 132, 4);
+                }
             }
-            else
-            {
-                jointPositionsBuffer[N_JOYPAD_AXES - 1] = 0.0;
-            }
+        }
+        else
+        {
+            yCIErrorThrottle(XTR, id(), THROTTLE) << "Failed to query data from motor";
         }
     }
 
     {
         std::lock_guard lock(axisMutex);
-        lastJointPositions = jointPositionsBuffer;
+
+        for (auto i = 0; i < N_CBOARD_AXES; i++) // all but the trigger motor
+        {
+            lastJointPositions[i] = jointPositionsBuffer[i] / reductions[i] - m_offsets[i];
+            lastJointVelocities[i] = jointVelocitiesBuffer[i] * m_velocityRatio * std::copysign(1.0, reductions[i]);
+            lastJointDutyCycles[i] = 100.0 * jointDutyCyclesBuffer[i] / pwmFullScales[i];
+        }
+
+        if (auto index = N_JOYPAD_AXES - 1; !m_useSafetySwitch || (safetySwitchOpt.has_value() && safetySwitchOpt.value()))
+        {
+            auto jointPosition = jointPositionsBuffer[index] / reductions[index] - m_offsets[index];
+            auto normalized = jointPosition / (m_maxs[index] - m_mins[index]);
+            lastJointPositions[index] = std::clamp(normalized, 0.0, 1.0);
+        }
+        else
+        {
+            lastJointPositions[index] = 0.0;
+        }
     }
 
     if (torqueSwitchRequested)
     {
         if (bool state; switchTorque(this, state))
         {
-            yCIInfo(XTR, id()) << "Setting torque" << (state ? "ON" : "OFF");
+            yCIInfo(XTR, id()) << "Torque switched" << (state ? "ON" : "OFF");
         }
         else
         {

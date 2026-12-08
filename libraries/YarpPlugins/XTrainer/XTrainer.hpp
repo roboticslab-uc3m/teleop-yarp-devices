@@ -22,6 +22,7 @@
 // joypad interface
 #include <yarp/dev/IJoypadController.h>
 
+#include <dynamixel_sdk/group_fast_sync_read.h>
 #include <dynamixel_easy_sdk/dynamixel_easy_sdk.hpp>
 
 #include "XTrainer_ParamsParser.h"
@@ -31,6 +32,8 @@ constexpr auto N_JOYPAD_AXES = N_CBOARD_AXES + 1; // controlled axes exposed by 
 constexpr auto N_JOYPAD_BUTTONS = 2;
 constexpr auto DUAL_MOTOR_AXIS_IDX = 1; // index of CB-managed axis with a dual motor setup (0-based)
 constexpr auto EXTRA_MOTOR_IDX = N_CBOARD_AXES + 1; // index of implicitly CB-managed extra motor axis (0-based)
+
+static_assert(N_JOYPAD_AXES > N_CBOARD_AXES, " N_JOYPAD_AXES must be greater than N_CBOARD_AXES");
 
 #define CHECK_JOINT(j) do { if ((j) < 0 || (j) >= N_CBOARD_AXES) return yarp::dev::ReturnValue_error_input_out_of_bounds; } while (0)
 
@@ -178,14 +181,23 @@ private:
 
     std::unique_ptr<dynamixel::Connector> connector {nullptr};
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;
+    std::unique_ptr<dynamixel::GroupFastSyncRead> syncRead {nullptr};
 
     std::vector<double> reductions; // positive: normal, negative: reversed
     std::vector<int> pwmFullScales;
 
     double dualMotorOffset {0.0};
 
-    std::vector<double> lastJointPositions {N_JOYPAD_AXES};
-    std::vector<double> lastButtonStates {N_JOYPAD_BUTTONS};
+    std::vector<double> lastJointPositions;
+    std::vector<double> lastJointVelocities;
+    std::vector<double> lastJointDutyCycles;
+    std::vector<double> lastButtonStates;
+
+    std::vector<std::int32_t> jointPositionsBuffer;
+    std::vector<std::int32_t> jointVelocitiesBuffer;
+    std::vector<std::int16_t> jointDutyCyclesBuffer;
+    std::vector<double> buttonStatesBuffer;
+
     bool lastSafetySwitchState {false};
 
     std::mutex dxlMutex;

@@ -4,6 +4,8 @@
 
 #include <cmath> // std::copysign
 
+#include <algorithm> // std::copy
+
 #include <yarp/os/LogStream.h>
 
 #include "LogComponent.hpp"
@@ -103,18 +105,8 @@ yarp::dev::ReturnValue XTrainer::getDutyCycle(int m, double * val)
 {
     CHECK_JOINT(m);
 
-    std::lock_guard lock(dxlMutex);
-
-    if (auto result = motors[m]->getPresentPWM(); !result.isSuccess())
-    {
-        yCIError(XTR, id()) << "Failed to get PWM duty cycle:" << dynamixel::getErrorMessage(result.error());
-        return yarp::dev::ReturnValue_error_method_failed;
-    }
-    else
-    {
-        *val = 100 * result.value() / pwmFullScales[m];
-    }
-
+    std::lock_guard lock(axisMutex);
+    *val = lastJointDutyCycles[m];
     return yarp::dev::ReturnValue_ok;
 }
 
@@ -122,28 +114,8 @@ yarp::dev::ReturnValue XTrainer::getDutyCycle(int m, double * val)
 
 yarp::dev::ReturnValue XTrainer::getDutyCycles(double * vals)
 {
-    std::lock_guard lock(dxlMutex);
-
-    auto executor = connector->createGroupExecutor();
-
-    for (auto j = 0; j < N_CBOARD_AXES; j++)
-    {
-        executor->addCmd(motors[j]->stageGetPresentPWM());
-    }
-
-    if (auto result = executor->executeRead(); !result.isSuccess())
-    {
-        yCIError(XTR, id()) << "Failed to get PWM duty cycles:" << dynamixel::getErrorMessage(result.error());
-        return yarp::dev::ReturnValue_error_method_failed;
-    }
-    else
-    {
-        for (auto j = 0; j < N_CBOARD_AXES; j++)
-        {
-            vals[j] = 100 * result.value()[j].value() / pwmFullScales[j];
-        }
-    }
-
+    std::lock_guard lock(axisMutex);
+    std::copy(lastJointDutyCycles.begin(), lastJointDutyCycles.end(), vals);
     return yarp::dev::ReturnValue_ok;
 }
 

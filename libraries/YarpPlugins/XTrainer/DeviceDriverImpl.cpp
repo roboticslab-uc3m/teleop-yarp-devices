@@ -148,9 +148,16 @@ bool XTrainer::open(yarp::os::Searchable & config)
         return false;
     }
 
+    syncRead = std::make_unique<dynamixel::GroupFastSyncRead>(
+        connector->getPortHandler(),
+        connector->getPacketHandler(),
+        124, // "Present PWM"
+        12); // 132 ("Present Position") + 4 (size) - 124
+
     for (const auto & id : m_motorIds)
     {
         motors.push_back(connector->createMotor(id));
+        syncRead->addParam(id);
     }
 
     if (m_extraId != EXTRA_MOTOR_NOT_USED)
@@ -215,6 +222,16 @@ bool XTrainer::open(yarp::os::Searchable & config)
         dualMotorOffset = 0.5 * (dualMotorMain + dualMotorSecondary) / reductions[DUAL_MOTOR_AXIS_IDX];
     }
 
+    lastJointPositions.resize(N_JOYPAD_AXES); // one additional motor for the trigger
+    lastJointVelocities.resize(N_CBOARD_AXES);
+    lastJointDutyCycles.resize(N_CBOARD_AXES);
+    lastButtonStates.resize(N_JOYPAD_BUTTONS);
+
+    jointPositionsBuffer.resize(N_JOYPAD_AXES);
+    jointVelocitiesBuffer.resize(N_JOYPAD_AXES);
+    jointDutyCyclesBuffer.resize(N_JOYPAD_AXES);
+    buttonStatesBuffer.resize(N_JOYPAD_BUTTONS);
+
     if (!yarp::os::PeriodicThread::setPeriod(m_period) || !yarp::os::PeriodicThread::start())
     {
         yCIError(XTR, id()) << "Failed to start periodic thread with period:" << m_period;
@@ -231,6 +248,11 @@ bool XTrainer::close()
     if (yarp::os::PeriodicThread::isRunning())
     {
         yarp::os::PeriodicThread::stop();
+    }
+
+    if (syncRead)
+    {
+        syncRead.reset();
     }
 
     if (connector)
