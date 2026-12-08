@@ -27,8 +27,8 @@ yarp::dev::ReturnValue XTrainer::setRefDutyCycle(int m, double ref)
     if (m == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
     {
         auto executor = connector->createGroupExecutor();
-        executor->addCmd(motors[m]->stageSetGoalPWM(ref * std::copysign(1.0, reductions[m])));
-        executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPWM(ref * std::copysign(1.0, reductions[EXTRA_MOTOR_IDX])));
+        executor->addCmd(motors[m]->stageSetGoalPWM(ref * pwmFullScales[m] * 0.01 * std::copysign(1.0, reductions[m])));
+        executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPWM(ref * pwmFullScales[EXTRA_MOTOR_IDX] * 0.01 * std::copysign(1.0, reductions[EXTRA_MOTOR_IDX])));
 
         if (auto result = executor->executeWrite(); !result.isSuccess())
         {
@@ -38,7 +38,7 @@ yarp::dev::ReturnValue XTrainer::setRefDutyCycle(int m, double ref)
     }
     else
     {
-        if (auto result = motors[m]->setGoalPWM(ref * std::copysign(1.0, reductions[m])); !result.isSuccess())
+        if (auto result = motors[m]->setGoalPWM(ref * pwmFullScales[m] * 0.01 * std::copysign(1.0, reductions[m])); !result.isSuccess())
         {
             yCIError(XTR, id()) << "Failed to set PWM duty cycle:" << dynamixel::getErrorMessage(result.error());
             return yarp::dev::ReturnValue_error_method_failed;
@@ -58,11 +58,11 @@ yarp::dev::ReturnValue XTrainer::setRefDutyCycles(const double * refs)
 
     for (auto j = 0; j < N_CBOARD_AXES; j++)
     {
-        executor->addCmd(motors[j]->stageSetGoalPWM(refs[j] * std::copysign(1.0, reductions[j])));
+        executor->addCmd(motors[j]->stageSetGoalPWM(refs[j] * pwmFullScales[j] * 0.01 * std::copysign(1.0, reductions[j])));
 
         if (j == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
         {
-            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPWM(refs[j] * std::copysign(1.0, reductions[EXTRA_MOTOR_IDX])));
+            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPWM(refs[j] * pwmFullScales[EXTRA_MOTOR_IDX] * 0.01 * std::copysign(1.0, reductions[EXTRA_MOTOR_IDX])));
         }
     }
 
@@ -112,7 +112,7 @@ yarp::dev::ReturnValue XTrainer::getDutyCycle(int m, double * val)
     }
     else
     {
-        *val = result.value();
+        *val = 100 * result.value() / pwmFullScales[m];
     }
 
     return yarp::dev::ReturnValue_ok;
@@ -140,7 +140,7 @@ yarp::dev::ReturnValue XTrainer::getDutyCycles(double * vals)
     {
         for (auto j = 0; j < N_CBOARD_AXES; j++)
         {
-            vals[j] = result.value()[j].value();
+            vals[j] = 100 * result.value()[j].value() / pwmFullScales[j];
         }
     }
 

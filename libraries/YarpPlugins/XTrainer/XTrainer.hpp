@@ -178,7 +178,9 @@ private:
 
     std::unique_ptr<dynamixel::Connector> connector {nullptr};
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;
+
     std::vector<double> reductions; // positive: normal, negative: reversed
+    std::vector<int> pwmFullScales;
 
     double dualMotorOffset {0.0};
 

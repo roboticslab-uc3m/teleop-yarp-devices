@@ -177,6 +177,16 @@ bool XTrainer::open(yarp::os::Searchable & config)
             auto direction = (result.value() & 0b00000001) ? -1 : 1; // -1 for reversed, 1 for normal
             reductions.push_back(direction * m_encoderPulses / 360.0);
         }
+
+        if (auto result = motor->getPWMLimit(); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to get PWM limit for motor ID" << motor->getID() << "with error:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            pwmFullScales.push_back(result.value());
+        }
     }
 
     {
