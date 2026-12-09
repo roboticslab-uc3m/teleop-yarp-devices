@@ -1,0 +1,199 @@
+// -*- mode:C++; tab-width:4; c-basic-offset:4; indent-tabs-mode:nil -*-
+
+#include "XTrainer.hpp"
+
+#include <cmath> // std::copysign, std::round
+
+#include <algorithm> // std::clamp, std::copy
+#include <numeric> // std::iota
+
+#include <yarp/os/LogStream.h>
+
+#include "LogComponent.hpp"
+
+// -----------------------------------------------------------------------------
+
+double XTrainer::torqueToPwm(int j, double torque) const
+{
+    // Live supply voltage [V] (clamp if reading is invalid).
+    const auto vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
+
+    // Voltage required to produce desired torque at stall.
+    const auto vTorque = torque * (m_nominalVoltages[j] / m_stallTorques[j]);
+
+    // Back-EMF voltage induced by current joint angular velocity (deg/s -> RPM via / 6.0).
+    const auto vBemf = lastJointVelocities[j] * (m_nominalVoltages[j] / m_noLoadSpeeds[j]) / 6.0;
+
+    return std::clamp((vTorque + vBemf) / vBus, -1.0, 1.0);
+}
+
+// -----------------------------------------------------------------------------
+
+double XTrainer::pwmToTorque(int j, double pwm) const
+{
+    // Live supply voltage [V] (clamp if reading is invalid).
+    const auto vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
+
+    // Back-EMF voltage induced by current joint angular velocity (deg/s -> RPM via / 6.0).
+    const auto vBemf = lastJointVelocities[j] * (m_nominalVoltages[j] / m_noLoadSpeeds[j]) / 6.0;
+
+    // Isolate torque-producing voltage and convert back to joint torque [N*m].
+    const auto vTorque = (pwm * vBus) - vBemf;
+
+    return vTorque * (m_stallTorques[j] / m_nominalVoltages[j]);
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::setRefTorque(int j, double t)
+{
+    CHECK_JOINT(j);
+
+    if (j == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
+    {
+        std::vector indices = {j};
+        std::vector values = {t};
+        return setRefTorques(indices.size(), indices.data(), values.data());
+    }
+
+    axisMutex.lock();
+    const auto raw = torqueToPwm(j, t) * pwmFullScales[j] * std::copysign(1.0, reductions[j]);
+    axisMutex.unlock();
+
+    std::lock_guard lock(dxlMutex);
+
+    if (auto result = motors[j]->setGoalPWM(raw); !result.isSuccess())
+    {
+        yCIError(XTR, id()) << "Failed to set reference torque:" << dynamixel::getErrorMessage(result.error());
+        return yarp::dev::ReturnValue_error_method_failed;
+    }
+
+    return yarp::dev::ReturnValue_ok;
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::setRefTorques(const double * refs)
+{
+    std::vector<int> indices(N_CBOARD_AXES);
+    std::iota(indices.begin(), indices.end(), 0);
+    return setRefTorques(N_CBOARD_AXES, indices.data(), refs);
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::setRefTorques(int n_joint, const int * joints, const double * refs)
+{
+    std::vector<std::int16_t> rawValues(n_joint);
+
+    {
+        std::lock_guard lock(axisMutex);
+
+        for (auto i = 0; i < n_joint; i++)
+        {
+            rawValues[i] = torqueToPwm(joints[i], refs[i]) * pwmFullScales[joints[i]] * std::copysign(1.0, reductions[joints[i]]);
+        }
+    }
+
+    std::lock_guard lock(dxlMutex);
+
+    auto executor = connector->createGroupExecutor();
+
+    for (auto i = 0; i < n_joint; i++)
+    {
+        executor->addCmd(motors[joints[i]]->stageSetGoalPWM(rawValues[i]));
+
+        if (joints[i] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
+        {
+            // note the negative sign (both motors are opposed to each other)
+            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPWM(-rawValues[i]));
+        }
+    }
+
+    if (auto result = executor->executeWrite(); !result.isSuccess())
+    {
+        yCIError(XTR, id()) << "Failed to set positions:" << dynamixel::getErrorMessage(result.error());
+        return yarp::dev::ReturnValue_error_method_failed;
+    }
+
+    return yarp::dev::ReturnValue_ok;
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::getRefTorque(int j, double * t)
+{
+    CHECK_JOINT(j);
+    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::getRefTorques(double * t)
+{
+    bool ok = true;
+
+    for (auto j = 0; j < N_CBOARD_AXES; j++)
+    {
+        ok &= getRefTorque(j, &t[j]);
+    }
+
+    return ok ? yarp::dev::ReturnValue_ok : yarp::dev::ReturnValue_error_method_failed;
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::getTorque(int j, double * t)
+{
+    CHECK_JOINT(j);
+    std::lock_guard lock(axisMutex);
+    *t = pwmToTorque(j, lastJointDutyRatios[j]);
+    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::getTorques(double * t)
+{
+    std::lock_guard lock(axisMutex);
+
+    for (auto j = 0; j < N_CBOARD_AXES; j++)
+    {
+        t[j] = pwmToTorque(j, lastJointDutyRatios[j]);
+    }
+
+    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::setMotorTorqueParams(int j, const yarp::dev::MotorTorqueParameters params)
+{
+    CHECK_JOINT(j);
+    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::getMotorTorqueParams(int j, yarp::dev::MotorTorqueParameters * params)
+{
+    CHECK_JOINT(j);
+    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::getTorqueRange(int j, double * min, double * max)
+{
+    CHECK_JOINT(j);
+    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+}
+
+// -----------------------------------------------------------------------------
+
+yarp::dev::ReturnValue XTrainer::getTorqueRanges(double * min, double * max)
+{
+    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+}
+
+// -----------------------------------------------------------------------------

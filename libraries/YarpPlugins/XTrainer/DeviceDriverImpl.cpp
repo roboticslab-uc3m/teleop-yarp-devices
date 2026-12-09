@@ -197,7 +197,7 @@ bool XTrainer::open(yarp::os::Searchable & config)
         connector->getPortHandler(),
         connector->getPacketHandler(),
         124, // "Present PWM"
-        12); // 132 ("Present Position") + 4 (size) - 124
+        22); // 144 ("Present Input Voltage") + 2 (size) - 124
 
     for (const auto & id : m_motorIds)
     {
@@ -221,7 +221,8 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
         if (auto result = connector->read1ByteData(motorId, 10); !result.isSuccess())
         {
-            yCIError(XTR, id()) << "Failed to read drive mode from motor ID" << motorId << "with error:" << dynamixel::getErrorMessage(result.error());
+            yCIError(XTR, id()) << "Failed to read drive mode from motor ID" << motorId
+                                << "with error:" << dynamixel::getErrorMessage(result.error());
             return false;
         }
         else
@@ -232,12 +233,35 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
         if (auto result = motor->getPWMLimit(); !result.isSuccess())
         {
-            yCIError(XTR, id()) << "Failed to get PWM limit for motor ID" << motor->getID() << "with error:" << dynamixel::getErrorMessage(result.error());
+            yCIError(XTR, id()) << "Failed to get PWM limit for motor ID" << motor->getID()
+                                << "with error:" << dynamixel::getErrorMessage(result.error());
             return false;
         }
         else
         {
             pwmFullScales.push_back(result.value());
+        }
+
+        if (auto result = connector->read2ByteData(motorId, 34); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to get minimum voltage limit for motor ID" << motor->getID()
+                                << "with error:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            minVoltageLimits.push_back(result.value() * 0.1);
+        }
+
+        if (auto result = connector->read2ByteData(motorId, 32); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to get maximum voltage limit for motor ID" << motor->getID()
+                            << "with error:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            maxVoltageLimits.push_back(result.value() * 0.1);
         }
     }
 
@@ -269,12 +293,14 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
     lastJointPositions.resize(N_JOYPAD_AXES); // one additional motor for the trigger
     lastJointVelocities.resize(N_CBOARD_AXES);
-    lastJointDutyCycles.resize(N_CBOARD_AXES);
+    lastJointDutyRatios.resize(N_CBOARD_AXES);
+    lastJointInputVoltages.resize(N_CBOARD_AXES);
     lastButtonStates.resize(N_JOYPAD_BUTTONS);
 
     jointPositionsBuffer.resize(N_JOYPAD_AXES);
     jointVelocitiesBuffer.resize(N_JOYPAD_AXES);
     jointDutyCyclesBuffer.resize(N_JOYPAD_AXES);
+    jointInputVoltageBuffer.resize(N_JOYPAD_AXES);
     buttonStatesBuffer.resize(N_JOYPAD_BUTTONS);
 
     if (!yarp::os::PeriodicThread::setPeriod(m_period) || !yarp::os::PeriodicThread::start())

@@ -17,8 +17,8 @@
 #include <yarp/dev/IEncodersTimed.h>
 #include <yarp/dev/IPidControl.h>
 #include <yarp/dev/IPositionDirect.h>
-#include <yarp/dev/IPWMControl.h>
 #include <yarp/dev/IVelocityDirect.h>
+#include <yarp/dev/ITorqueControl.h>
 // joypad interface
 #include <yarp/dev/IJoypadController.h>
 
@@ -56,8 +56,8 @@ class XTrainer : public yarp::dev::DeviceDriver,
                  public yarp::dev::IEncodersTimed,
                  public yarp::dev::IPidControl,
                  public yarp::dev::IPositionDirect,
-                 public yarp::dev::IPWMControl,
                  public yarp::dev::IVelocityDirect,
+                 public yarp::dev::ITorqueControl,
                  // joypad interface
                  public yarp::dev::IJoypadController,
                  // parameter parser interface
@@ -82,8 +82,8 @@ public:
     yarp::dev::ReturnValue getControlModes(std::vector<yarp::dev::ControlModeEnum> & modes) override;
     yarp::dev::ReturnValue getControlModes(const std::vector<int> & joints, std::vector<yarp::dev::ControlModeEnum> & modes) override;
     yarp::dev::ReturnValue setControlMode(int j, yarp::dev::SelectableControlModeEnum mode) override;
-    yarp::dev::ReturnValue setControlModes(const std::vector<int> & joints, const std::vector<yarp::dev::SelectableControlModeEnum> & modes) override;
     yarp::dev::ReturnValue setControlModes(const std::vector<yarp::dev::SelectableControlModeEnum> & modes) override;
+    yarp::dev::ReturnValue setControlModes(const std::vector<int> & joints, const std::vector<yarp::dev::SelectableControlModeEnum> & modes) override;
 
     // ---------- IEncodersTimed Declarations. Implementation in IEncoderImpl.cpp ----------
     yarp::dev::ReturnValue getAxes(std::size_t & axes) override;
@@ -131,20 +131,11 @@ public:
 
     // ------- IPositionDirect declarations. Implementation in IPositionDirectImpl.cpp -------
     yarp::dev::ReturnValue setPosition(int j, double ref) override;
-    yarp::dev::ReturnValue setPositions(int n_joint, const int * joints, const double * refs) override;
     yarp::dev::ReturnValue setPositions(const double * refs) override;
+    yarp::dev::ReturnValue setPositions(int n_joint, const int * joints, const double * refs) override;
     yarp::dev::ReturnValue getRefPosition(int joint, double * ref) override;
     yarp::dev::ReturnValue getRefPositions(double * refs) override;
     yarp::dev::ReturnValue getRefPositions(int n_joint, const int * joints, double * refs) override;
-
-    // ------- IPWMControl declarations. Implementation in IPWMControlImpl.cpp -------
-    yarp::dev::ReturnValue getNumberOfMotors(int * number) override;
-    yarp::dev::ReturnValue setRefDutyCycle(int m, double ref) override;
-    yarp::dev::ReturnValue setRefDutyCycles(const double * refs) override;
-    yarp::dev::ReturnValue getRefDutyCycle(int m, double * ref) override;
-    yarp::dev::ReturnValue getRefDutyCycles(double * refs) override;
-    yarp::dev::ReturnValue getDutyCycle(int m, double * val) override;
-    yarp::dev::ReturnValue getDutyCycles(double * vals) override;
 
     // ------- IVelocityDirect declarations. Implementation in IVelocityDirectImpl.cpp -------
     yarp::dev::ReturnValue setRefVelocity(int jnt, double vel) override;
@@ -153,6 +144,19 @@ public:
     yarp::dev::ReturnValue getRefVelocity(const int jnt, double & vel) override;
     yarp::dev::ReturnValue getRefVelocity(std::vector<double> & vels) override;
     yarp::dev::ReturnValue getRefVelocity(const std::vector<int> & jnts, std::vector<double> & vels) override;
+
+    // ------- ITorqueControl declarations. Implementation in ITorqueControlImpl.cpp -------
+    yarp::dev::ReturnValue setRefTorque(int j, double t) override;
+    yarp::dev::ReturnValue setRefTorques(const double * refs) override;
+    yarp::dev::ReturnValue setRefTorques(int n_joint, const int * joints, const double * t) override;
+    yarp::dev::ReturnValue getRefTorque(int j, double * t) override;
+    yarp::dev::ReturnValue getRefTorques(double * t) override;
+    yarp::dev::ReturnValue getTorque(int j, double * t) override;
+    yarp::dev::ReturnValue getTorques(double * t) override;
+    yarp::dev::ReturnValue setMotorTorqueParams(int j, const yarp::dev::MotorTorqueParameters params) override;
+    yarp::dev::ReturnValue getMotorTorqueParams(int j, yarp::dev::MotorTorqueParameters * params) override;
+    yarp::dev::ReturnValue getTorqueRange(int j, double * min, double * max) override;
+    yarp::dev::ReturnValue getTorqueRanges(double * min, double * max) override;
 
     // ------- IJoypadController declarations. Implementation in IJoypadControllerImpl.cpp -------
     yarp::dev::ReturnValue getAxisCount(std::size_t & axis_count) override;
@@ -179,23 +183,30 @@ protected:
 private:
     bool setPidInternal(const yarp::dev::PidControlTypeEnum & pidtype, int j, const yarp::dev::Pid & pid);
 
+    double torqueToPwm(int j, double torque) const;
+    double pwmToTorque(int j, double pwm) const;
+
     std::unique_ptr<dynamixel::Connector> connector {nullptr};
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;
     std::unique_ptr<dynamixel::GroupFastSyncRead> syncRead {nullptr};
 
     std::vector<double> reductions; // positive: normal, negative: reversed
-    std::vector<int> pwmFullScales;
+    std::vector<unsigned int> pwmFullScales;
+    std::vector<double> minVoltageLimits;
+    std::vector<double> maxVoltageLimits;
 
     double dualMotorOffset {0.0};
 
     std::vector<double> lastJointPositions;
     std::vector<double> lastJointVelocities;
-    std::vector<double> lastJointDutyCycles;
+    std::vector<double> lastJointDutyRatios;
+    std::vector<double> lastJointInputVoltages;
     std::vector<double> lastButtonStates;
 
     std::vector<std::int32_t> jointPositionsBuffer;
     std::vector<std::int32_t> jointVelocitiesBuffer;
     std::vector<std::int16_t> jointDutyCyclesBuffer;
+    std::vector<std::int16_t> jointInputVoltageBuffer;
     std::vector<double> buttonStatesBuffer;
 
     bool lastSafetySwitchState {false};

@@ -55,7 +55,7 @@ yarp::dev::ReturnValue XTrainer::setPositions(int n_joint, const int * joints, c
 
         if (joints[i] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
         {
-            // note the negative sign for the reduction (both motors are opposed to each other)
+            // note the negative sign (both motors are opposed to each other)
             executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPosition((2 * dualMotorOffset - refs[i] + m_offsets[i]) * -reductions[i]));
         }
     }

@@ -131,11 +131,13 @@ void XTrainer::run()
 
                 if (syncRead->isAvailable(id, 124, 2) &&
                     syncRead->isAvailable(id, 128, 4) &&
-                    syncRead->isAvailable(id, 132, 4))
+                    syncRead->isAvailable(id, 132, 4) &&
+                    syncRead->isAvailable(id, 144, 2) )
                 {
                     jointDutyCyclesBuffer[i] = syncRead->getData(id, 124, 2);
                     jointVelocitiesBuffer[i] = syncRead->getData(id, 128, 4);
                     jointPositionsBuffer[i] = syncRead->getData(id, 132, 4);
+                    jointInputVoltageBuffer[i] = syncRead->getData(id, 144, 2);
                 }
             }
         }
@@ -151,8 +153,9 @@ void XTrainer::run()
         for (auto i = 0; i < N_CBOARD_AXES; i++) // all but the trigger motor
         {
             lastJointPositions[i] = jointPositionsBuffer[i] / reductions[i] - m_offsets[i];
-            lastJointVelocities[i] = jointVelocitiesBuffer[i] * m_velocityRatio * std::copysign(1.0, reductions[i]);
-            lastJointDutyCycles[i] = 100.0 * jointDutyCyclesBuffer[i] / pwmFullScales[i];
+            lastJointVelocities[i] = jointVelocitiesBuffer[i] * std::copysign(1.0, reductions[i]) * 360.0 / (m_encoderPulses * m_samplingPeriod);
+            lastJointDutyRatios[i] = jointDutyCyclesBuffer[i] * std::copysign(1.0, reductions[i]) / pwmFullScales[i];
+            lastJointInputVoltages[i] = jointInputVoltageBuffer[i] * 0.1;
         }
 
         if (auto index = N_JOYPAD_AXES - 1; !m_useSafetySwitch || (safetySwitchOpt.has_value() && safetySwitchOpt.value()))
