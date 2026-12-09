@@ -75,9 +75,9 @@ bool XTrainer::open(yarp::os::Searchable & config)
         return false;
     }
 
-    if (m_velocityRatio <= 0.0)
+    if (m_samplingPeriod <= 0.0)
     {
-        yCIError(XTR, id()) << "Invalid velocity ratio:" << m_velocityRatio;
+        yCIError(XTR, id()) << "Invalid sampling period:" << m_samplingPeriod;
         return false;
     }
 

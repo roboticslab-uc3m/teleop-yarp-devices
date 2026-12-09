@@ -5,7 +5,7 @@
 |       | motorIds        | vector<int>    |           | (1 2 4 5 6 7 8) | yes      | Motor IDs                                   | 7th axis: trigger           |
 |       | extraId         | int            |           | 3               | yes      | Extra motor ID                              | -1: not used                |
 |       | encoderPulses   | int            |           | 4096            | no       | Number of encoder pulses per revolution     | check .model file           |
-|       | velocityRatio   | double         | deg/s     | 1.373329569     | no       | Factor to apply to velocity measurements    | check .model file           |
+|       | samplingPeriod  | double         | s         | 0.064           | no       | Sampling period for velocity measurements   | check .model file           |
 |       | nominalVoltages | vector<double> | V         | (0 0 0 0 0 0 0) | no       | Nominal voltages for each motor             | check official specs        |
 |       | stallTorques    | vector<double> | N*m       | (0 0 0 0 0 0 0) | no       | Stall torques for each motor                | check official specs        |
 |       | noLoadSpeeds    | vector<double> | rpm       | (0 0 0 0 0 0 0) | no       | No-load speeds for each motor               | check official specs        |
