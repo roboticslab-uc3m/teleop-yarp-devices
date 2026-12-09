@@ -87,6 +87,51 @@ bool XTrainer::open(yarp::os::Searchable & config)
         return false;
     }
 
+    if (m_nominalVoltages.size() != N_JOYPAD_AXES)
+    {
+        yCIError(XTR, id()) << "Invalid number of nominal voltages, expected" << N_JOYPAD_AXES << "but got" << m_nominalVoltages.size();
+        return false;
+    }
+
+    for (const auto & nominalVoltage : m_nominalVoltages)
+    {
+        if (nominalVoltage <= 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid nominal voltage in the list:" << nominalVoltage;
+            return false;
+        }
+    }
+
+    if (m_stallTorques.size() != N_JOYPAD_AXES)
+    {
+        yCIError(XTR, id()) << "Invalid number of stall torques, expected" << N_JOYPAD_AXES << "but got" << m_stallTorques.size();
+        return false;
+    }
+
+    for (const auto & stallTorque : m_stallTorques)
+    {
+        if (stallTorque <= 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid stall torque in the list:" << stallTorque;
+            return false;
+        }
+    }
+
+    if (m_noLoadSpeeds.size() != N_JOYPAD_AXES)
+    {
+        yCIError(XTR, id()) << "Invalid number of no-load speeds, expected" << N_JOYPAD_AXES << "but got" << m_noLoadSpeeds.size();
+        return false;
+    }
+
+    for (const auto & noLoadSpeed : m_noLoadSpeeds)
+    {
+        if (noLoadSpeed <= 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid no-load speed in the list:" << noLoadSpeed;
+            return false;
+        }
+    }
+
     if (m_mins.size() != N_JOYPAD_AXES)
     {
         yCIError(XTR, id()) << "Invalid number of minimum positions, expected" << N_JOYPAD_AXES << "but got" << m_mins.size();
