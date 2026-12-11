@@ -24,8 +24,8 @@ if(NOT SKIP_XTrainer)
                                     IEncodersImpl.cpp
                                     IPositionDirectImpl.cpp
                                     IPidControlImpl.cpp
-                                    IPWMControlImpl.cpp
                                     IVelocityDirectImpl.cpp
+                                    ITorqueControlImpl.cpp
                                     IJoypadControllerImpl.cpp
                                     XTrainer_ParamsParser.h
                                     XTrainer_ParamsParser.cpp

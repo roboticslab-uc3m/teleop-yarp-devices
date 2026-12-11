@@ -75,9 +75,9 @@ bool XTrainer::open(yarp::os::Searchable & config)
         return false;
     }
 
-    if (m_velocityRatio <= 0.0)
+    if (m_samplingPeriod <= 0.0)
     {
-        yCIError(XTR, id()) << "Invalid velocity ratio:" << m_velocityRatio;
+        yCIError(XTR, id()) << "Invalid sampling period:" << m_samplingPeriod;
         return false;
     }
 
@@ -85,6 +85,51 @@ bool XTrainer::open(yarp::os::Searchable & config)
     {
         yCIError(XTR, id()) << "Invalid number of offsets, expected" << N_JOYPAD_AXES << "but got" << m_offsets.size();
         return false;
+    }
+
+    if (m_nominalVoltages.size() != N_JOYPAD_AXES)
+    {
+        yCIError(XTR, id()) << "Invalid number of nominal voltages, expected" << N_JOYPAD_AXES << "but got" << m_nominalVoltages.size();
+        return false;
+    }
+
+    for (const auto & nominalVoltage : m_nominalVoltages)
+    {
+        if (nominalVoltage <= 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid nominal voltage in the list:" << nominalVoltage;
+            return false;
+        }
+    }
+
+    if (m_stallTorques.size() != N_JOYPAD_AXES)
+    {
+        yCIError(XTR, id()) << "Invalid number of stall torques, expected" << N_JOYPAD_AXES << "but got" << m_stallTorques.size();
+        return false;
+    }
+
+    for (const auto & stallTorque : m_stallTorques)
+    {
+        if (stallTorque <= 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid stall torque in the list:" << stallTorque;
+            return false;
+        }
+    }
+
+    if (m_noLoadSpeeds.size() != N_JOYPAD_AXES)
+    {
+        yCIError(XTR, id()) << "Invalid number of no-load speeds, expected" << N_JOYPAD_AXES << "but got" << m_noLoadSpeeds.size();
+        return false;
+    }
+
+    for (const auto & noLoadSpeed : m_noLoadSpeeds)
+    {
+        if (noLoadSpeed <= 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid no-load speed in the list:" << noLoadSpeed;
+            return false;
+        }
     }
 
     if (m_mins.size() != N_JOYPAD_AXES)
@@ -148,9 +193,16 @@ bool XTrainer::open(yarp::os::Searchable & config)
         return false;
     }
 
+    syncRead = std::make_unique<dynamixel::GroupFastSyncRead>(
+        connector->getPortHandler(),
+        connector->getPacketHandler(),
+        124, // "Present PWM"
+        22); // 144 ("Present Input Voltage") + 2 (size) - 124
+
     for (const auto & id : m_motorIds)
     {
         motors.push_back(connector->createMotor(id));
+        syncRead->addParam(id);
     }
 
     if (m_extraId != EXTRA_MOTOR_NOT_USED)
@@ -169,7 +221,8 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
         if (auto result = connector->read1ByteData(motorId, 10); !result.isSuccess())
         {
-            yCIError(XTR, id()) << "Failed to read drive mode from motor ID" << motorId << "with error:" << dynamixel::getErrorMessage(result.error());
+            yCIError(XTR, id()) << "Failed to read drive mode from motor ID" << motorId
+                                << "with error:" << dynamixel::getErrorMessage(result.error());
             return false;
         }
         else
@@ -180,12 +233,35 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
         if (auto result = motor->getPWMLimit(); !result.isSuccess())
         {
-            yCIError(XTR, id()) << "Failed to get PWM limit for motor ID" << motor->getID() << "with error:" << dynamixel::getErrorMessage(result.error());
+            yCIError(XTR, id()) << "Failed to get PWM limit for motor ID" << motor->getID()
+                                << "with error:" << dynamixel::getErrorMessage(result.error());
             return false;
         }
         else
         {
             pwmFullScales.push_back(result.value());
+        }
+
+        if (auto result = connector->read2ByteData(motorId, 34); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to get minimum voltage limit for motor ID" << motor->getID()
+                                << "with error:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            minVoltageLimits.push_back(result.value() * 0.1);
+        }
+
+        if (auto result = connector->read2ByteData(motorId, 32); !result.isSuccess())
+        {
+            yCIError(XTR, id()) << "Failed to get maximum voltage limit for motor ID" << motor->getID()
+                            << "with error:" << dynamixel::getErrorMessage(result.error());
+            return false;
+        }
+        else
+        {
+            maxVoltageLimits.push_back(result.value() * 0.1);
         }
     }
 
@@ -215,6 +291,18 @@ bool XTrainer::open(yarp::os::Searchable & config)
         dualMotorOffset = 0.5 * (dualMotorMain + dualMotorSecondary) / reductions[DUAL_MOTOR_AXIS_IDX];
     }
 
+    lastJointPositions.resize(N_JOYPAD_AXES); // one additional motor for the trigger
+    lastJointVelocities.resize(N_CBOARD_AXES);
+    lastJointDutyRatios.resize(N_CBOARD_AXES);
+    lastJointInputVoltages.resize(N_CBOARD_AXES);
+    lastButtonStates.resize(N_JOYPAD_BUTTONS);
+
+    jointPositionsBuffer.resize(N_JOYPAD_AXES);
+    jointVelocitiesBuffer.resize(N_JOYPAD_AXES);
+    jointDutyCyclesBuffer.resize(N_JOYPAD_AXES);
+    jointInputVoltageBuffer.resize(N_JOYPAD_AXES);
+    buttonStatesBuffer.resize(N_JOYPAD_BUTTONS);
+
     if (!yarp::os::PeriodicThread::setPeriod(m_period) || !yarp::os::PeriodicThread::start())
     {
         yCIError(XTR, id()) << "Failed to start periodic thread with period:" << m_period;
@@ -231,6 +319,11 @@ bool XTrainer::close()
     if (yarp::os::PeriodicThread::isRunning())
     {
         yarp::os::PeriodicThread::stop();
+    }
+
+    if (syncRead)
+    {
+        syncRead.reset();
     }
 
     if (connector)

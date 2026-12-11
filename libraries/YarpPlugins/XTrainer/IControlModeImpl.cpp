@@ -15,7 +15,7 @@ namespace
     const std::vector<yarp::dev::SelectableControlModeEnum> availableControlModes = {
         yarp::dev::SelectableControlModeEnum::VOCAB_CM_POSITION_DIRECT,
         yarp::dev::SelectableControlModeEnum::VOCAB_CM_VELOCITY_DIRECT,
-        yarp::dev::SelectableControlModeEnum::VOCAB_CM_PWM,
+        yarp::dev::SelectableControlModeEnum::VOCAB_CM_TORQUE,
         yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE,
     };
 
@@ -28,9 +28,7 @@ namespace
         case dynamixel::OperatingMode::VELOCITY:
             return yarp::dev::ControlModeEnum::VOCAB_CM_VELOCITY_DIRECT;
         case dynamixel::OperatingMode::PWM:
-            return yarp::dev::ControlModeEnum::VOCAB_CM_PWM;
-        case dynamixel::OperatingMode::CURRENT:
-            return yarp::dev::ControlModeEnum::VOCAB_CM_CURRENT;
+            return yarp::dev::ControlModeEnum::VOCAB_CM_TORQUE;
         default:
             return yarp::dev::ControlModeEnum::VOCAB_CM_UNKNOWN;
         }
@@ -44,10 +42,9 @@ namespace
             return dynamixel::OperatingMode::POSITION;
         case yarp::dev::SelectableControlModeEnum::VOCAB_CM_VELOCITY_DIRECT:
             return dynamixel::OperatingMode::VELOCITY;
-        case yarp::dev::SelectableControlModeEnum::VOCAB_CM_PWM:
+        case yarp::dev::SelectableControlModeEnum::VOCAB_CM_TORQUE:
             return dynamixel::OperatingMode::PWM;
-        case yarp::dev::SelectableControlModeEnum::VOCAB_CM_CURRENT:
-            return dynamixel::OperatingMode::CURRENT;
+        case yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE:
         default:
             // there is no UNKNOWN mode on the dxl side
             return dynamixel::OperatingMode::CURRENT_BASED_POSITION;

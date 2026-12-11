@@ -2,9 +2,7 @@
 
 #include "XTrainer.hpp"
 
-#include <cmath> // std::copysign
-
-#include <algorithm> // std::copy
+#include <algorithm> // std::copy, std::fill
 
 #include <yarp/os/LogStream.h>
 #include <yarp/os/SystemClock.h>
@@ -91,19 +89,8 @@ yarp::dev::ReturnValue XTrainer::getEncoders(double * encs)
 yarp::dev::ReturnValue XTrainer::getEncoderSpeed(int j, double * sp)
 {
     CHECK_JOINT(j);
-
-    std::lock_guard lock(dxlMutex);
-
-    if (auto result = motors[j]->getPresentVelocity(); !result.isSuccess())
-    {
-        yCIError(XTR, id()) << "Failed to get encoder speed:" << dynamixel::getErrorMessage(result.error());
-        return yarp::dev::ReturnValue_error_method_failed;
-    }
-    else
-    {
-        *sp = result.value() * m_velocityRatio * std::copysign(1.0, reductions[j]);
-    }
-
+    std::lock_guard lock(axisMutex);
+    *sp = lastJointVelocities[j];
     return yarp::dev::ReturnValue_ok;
 }
 
@@ -111,28 +98,8 @@ yarp::dev::ReturnValue XTrainer::getEncoderSpeed(int j, double * sp)
 
 yarp::dev::ReturnValue XTrainer::getEncoderSpeeds(double * spds)
 {
-    std::lock_guard lock(dxlMutex);
-
-    auto executor = connector->createGroupExecutor();
-
-    for (auto i = 0; i < N_CBOARD_AXES; i++)
-    {
-        executor->addCmd(motors[i]->stageGetPresentVelocity());
-    }
-
-    if (auto result = executor->executeRead(); !result.isSuccess())
-    {
-        yCIError(XTR, id()) << "Failed to get encoder speeds:" << dynamixel::getErrorMessage(result.error());
-        return yarp::dev::ReturnValue_error_method_failed;
-    }
-    else
-    {
-        for (auto i = 0; i < N_CBOARD_AXES; i++)
-        {
-            spds[i] = result.value()[i].value() * m_velocityRatio * std::copysign(1.0, reductions[i]);
-        }
-    }
-
+    std::lock_guard lock(axisMutex);
+    std::copy(lastJointVelocities.begin(), lastJointVelocities.end(), spds);
     return yarp::dev::ReturnValue_ok;
 }
 
@@ -162,24 +129,16 @@ yarp::dev::ReturnValue XTrainer::getEncoderAccelerations(double * accs)
 
 yarp::dev::ReturnValue XTrainer::getEncoderTimed(int j, double * encs, double * time)
 {
-    auto ret = getEncoder(j, encs);
     *time = yarp::os::SystemClock::nowSystem();
-    return ret;
+    return getEncoder(j, encs);
 }
 
 // -----------------------------------------------------------------------------
 
 yarp::dev::ReturnValue XTrainer::getEncodersTimed(double * encs, double * time)
 {
-    auto ret = getEncoders(encs);
-    auto now = yarp::os::SystemClock::nowSystem();
-
-    for (auto i = 0; i < N_CBOARD_AXES; i++)
-    {
-        time[i] = now;
-    }
-
-    return ret;
+    std::fill(time, time + N_CBOARD_AXES, yarp::os::SystemClock::nowSystem());
+    return getEncoders(encs);
 }
 
 // -----------------------------------------------------------------------------
