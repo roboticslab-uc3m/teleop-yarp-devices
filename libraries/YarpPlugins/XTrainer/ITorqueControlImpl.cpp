@@ -187,14 +187,23 @@ yarp::dev::ReturnValue XTrainer::getMotorTorqueParams(int j, yarp::dev::MotorTor
 yarp::dev::ReturnValue XTrainer::getTorqueRange(int j, double * min, double * max)
 {
     CHECK_JOINT(j);
-    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+    *max = pwmFullScales[j] * maxVoltageLimits[j] * m_stallTorques[j] / m_nominalVoltages[j];
+    *min = -(*max);
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
 
 yarp::dev::ReturnValue XTrainer::getTorqueRanges(double * min, double * max)
 {
-    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+    bool ok = true;
+
+    for (auto j = 0; j < N_CBOARD_AXES; j++)
+    {
+        ok &= getTorqueRange(j, &min[j], &max[j]);
+    }
+
+    return ok ? yarp::dev::ReturnValue_ok : yarp::dev::ReturnValue_error_method_failed;
 }
 
 // -----------------------------------------------------------------------------
