@@ -45,9 +45,11 @@ yarp::dev::ReturnValue XTrainer::setVelLimits(int axis, double min, double max)
 {
     CHECK_JOINT(axis);
 
+    const std::uint32_t raw = max * encoderPulses[axis] * samplingPeriods[axis] / 360.0;
+
     std::lock_guard lock(dxlMutex);
 
-    if (auto result = motors[axis]->setVelocityLimit(max * encoderPulses[axis] * samplingPeriods[axis] / 360.0); !result.isSuccess())
+    if (auto result = motors[axis]->setVelocityLimit(raw); !result.isSuccess())
     {
         yCIError(XTR, id()) << "Failed to set velocity limit:" << dynamixel::getErrorMessage(result.error());
         return yarp::dev::ReturnValue_error_method_failed;

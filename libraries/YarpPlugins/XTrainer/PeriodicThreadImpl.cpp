@@ -132,7 +132,7 @@ void XTrainer::run()
                 if (syncRead->isAvailable(id, 124, 2) &&
                     syncRead->isAvailable(id, 128, 4) &&
                     syncRead->isAvailable(id, 132, 4) &&
-                    syncRead->isAvailable(id, 144, 2) )
+                    syncRead->isAvailable(id, 144, 2))
                 {
                     jointDutyCyclesBuffer[i] = syncRead->getData(id, 124, 2);
                     jointVelocitiesBuffer[i] = syncRead->getData(id, 128, 4);
