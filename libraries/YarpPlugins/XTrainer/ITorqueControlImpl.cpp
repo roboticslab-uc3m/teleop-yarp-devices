@@ -68,6 +68,7 @@ yarp::dev::ReturnValue XTrainer::setRefTorque(int j, double t)
         return yarp::dev::ReturnValue_error_method_failed;
     }
 
+    refTorques[j] = t;
     return yarp::dev::ReturnValue_ok;
 }
 
@@ -112,8 +113,13 @@ yarp::dev::ReturnValue XTrainer::setRefTorques(int n_joint, const int * joints, 
 
     if (auto result = executor->executeWrite(); !result.isSuccess())
     {
-        yCIError(XTR, id()) << "Failed to set positions:" << dynamixel::getErrorMessage(result.error());
+        yCIError(XTR, id()) << "Failed to set torques:" << dynamixel::getErrorMessage(result.error());
         return yarp::dev::ReturnValue_error_method_failed;
+    }
+
+    for (auto i = 0; i < n_joint; i++)
+    {
+        refTorques[joints[i]] = refs[i];
     }
 
     return yarp::dev::ReturnValue_ok;
@@ -124,21 +130,16 @@ yarp::dev::ReturnValue XTrainer::setRefTorques(int n_joint, const int * joints, 
 yarp::dev::ReturnValue XTrainer::getRefTorque(int j, double * t)
 {
     CHECK_JOINT(j);
-    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+    *t = refTorques[j];
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
 
 yarp::dev::ReturnValue XTrainer::getRefTorques(double * t)
 {
-    bool ok = true;
-
-    for (auto j = 0; j < N_CBOARD_AXES; j++)
-    {
-        ok &= getRefTorque(j, &t[j]);
-    }
-
-    return ok ? yarp::dev::ReturnValue_ok : yarp::dev::ReturnValue_error_method_failed;
+    std::copy(refTorques.begin(), refTorques.end(), t);
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
@@ -148,7 +149,7 @@ yarp::dev::ReturnValue XTrainer::getTorque(int j, double * t)
     CHECK_JOINT(j);
     std::lock_guard lock(axisMutex);
     *t = pwmToTorque(j, lastJointDutyRatios[j]);
-    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
@@ -162,7 +163,7 @@ yarp::dev::ReturnValue XTrainer::getTorques(double * t)
         t[j] = pwmToTorque(j, lastJointDutyRatios[j]);
     }
 
-    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------

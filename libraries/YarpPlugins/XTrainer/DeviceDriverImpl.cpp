@@ -303,6 +303,10 @@ bool XTrainer::open(yarp::os::Searchable & config)
     jointInputVoltageBuffer.resize(N_JOYPAD_AXES);
     buttonStatesBuffer.resize(N_JOYPAD_BUTTONS);
 
+    refPositions.resize(N_CBOARD_AXES);
+    refVelocities.resize(N_CBOARD_AXES);
+    refTorques.resize(N_CBOARD_AXES);
+
     if (!yarp::os::PeriodicThread::setPeriod(m_period) || !yarp::os::PeriodicThread::start())
     {
         yCIError(XTR, id()) << "Failed to start periodic thread with period:" << m_period;

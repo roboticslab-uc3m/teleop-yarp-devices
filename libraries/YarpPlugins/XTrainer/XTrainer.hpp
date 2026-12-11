@@ -209,6 +209,10 @@ private:
     std::vector<std::int16_t> jointInputVoltageBuffer;
     std::vector<double> buttonStatesBuffer;
 
+    std::vector<double> refPositions;
+    std::vector<double> refVelocities;
+    std::vector<double> refTorques;
+
     bool lastSafetySwitchState {false};
 
     std::mutex dxlMutex;

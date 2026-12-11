@@ -4,6 +4,7 @@
 
 #include <cmath> // std::copysign
 
+#include <algorithm> // std::copy
 #include <numeric> // std::iota
 
 #include <yarp/os/LogStream.h>
@@ -31,6 +32,7 @@ yarp::dev::ReturnValue XTrainer::setRefVelocity(int j, double ref)
         return yarp::dev::ReturnValue_error_method_failed;
     }
 
+    refVelocities[j] = ref;
     return yarp::dev::ReturnValue_ok;
 }
 
@@ -68,6 +70,11 @@ yarp::dev::ReturnValue XTrainer::setRefVelocity(const std::vector<int> & jnts, c
         return yarp::dev::ReturnValue_error_method_failed;
     }
 
+    for (auto i = 0; i < jnts.size(); i++)
+    {
+        refVelocities[jnts[i]] = vels[i];
+    }
+
     return yarp::dev::ReturnValue_ok;
 }
 
@@ -76,39 +83,30 @@ yarp::dev::ReturnValue XTrainer::setRefVelocity(const std::vector<int> & jnts, c
 yarp::dev::ReturnValue XTrainer::getRefVelocity(int joint, double & ref)
 {
     CHECK_JOINT(joint);
-    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+    ref = refVelocities[joint];
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
 
 yarp::dev::ReturnValue XTrainer::getRefVelocity(std::vector<double> & vels)
 {
-    bool ok = true;
-
-    vels.resize(N_CBOARD_AXES);
-
-    for (auto j = 0; j < N_CBOARD_AXES; j++)
-    {
-        ok &= getRefVelocity(j, vels[j]);
-    }
-
-    return ok ? yarp::dev::ReturnValue_ok : yarp::dev::ReturnValue_error_method_failed;
+    vels = refVelocities;
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
 
 yarp::dev::ReturnValue XTrainer::getRefVelocity(const std::vector<int> & jnts, std::vector<double> & vels)
 {
-    bool ok = true;
-
     vels.resize(jnts.size());
 
     for (auto i = 0; i < jnts.size(); i++)
     {
-        ok &= getRefVelocity(jnts[i], vels[i]);
+        vels[i] = refVelocities[jnts[i]];
     }
 
-    return ok ? yarp::dev::ReturnValue_ok : yarp::dev::ReturnValue_error_method_failed;
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------

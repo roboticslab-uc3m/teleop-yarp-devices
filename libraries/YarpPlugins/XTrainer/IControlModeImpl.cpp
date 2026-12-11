@@ -151,44 +151,54 @@ yarp::dev::ReturnValue XTrainer::setControlMode(int j, yarp::dev::SelectableCont
 
     yCIDebug(XTR, id()) << "Setting control mode of joint" << j << "to" << yarp::os::Vocab32::decode(static_cast<yarp::conf::vocab32_t>(mode));
 
-    std::lock_guard lock(dxlMutex);
+    refPositions[j] = refVelocities[j] = refTorques[j] = 0.0;
 
-    const auto dxlMode = yarpToDynamixelControlMode(mode);
-    const bool idleModeRequested = mode == yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE;
-    const bool dxlModeAlreadySet = dxlMode == motors[j]->getOperatingModeStatus();
-
-    if (idleModeRequested && motors[j]->getTorqueStatus() == 0 || dxlModeAlreadySet && motors[j]->getTorqueStatus() == 1)
     {
-        return yarp::dev::ReturnValue_ok;
-    }
+        std::lock_guard lock(dxlMutex);
 
-    if (motors[j]->getTorqueStatus() == 1 && (idleModeRequested || !dxlModeAlreadySet))
-    {
-        if (auto result = motors[j]->disableTorque(); !result.isSuccess())
+        const auto dxlMode = yarpToDynamixelControlMode(mode);
+        const bool idleModeRequested = mode == yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE;
+        const bool dxlModeAlreadySet = dxlMode == motors[j]->getOperatingModeStatus();
+
+        if (idleModeRequested && motors[j]->getTorqueStatus() == 0 || dxlModeAlreadySet && motors[j]->getTorqueStatus() == 1)
         {
-            yCIError(XTR, id()) << "Failed to disable torque:" << dynamixel::getErrorMessage(result.error());
-            return yarp::dev::ReturnValue_error_method_failed;
+            return yarp::dev::ReturnValue_ok;
+        }
+
+        if (motors[j]->getTorqueStatus() == 1 && (idleModeRequested || !dxlModeAlreadySet))
+        {
+            if (auto result = motors[j]->disableTorque(); !result.isSuccess())
+            {
+                yCIError(XTR, id()) << "Failed to disable torque:" << dynamixel::getErrorMessage(result.error());
+                return yarp::dev::ReturnValue_error_method_failed;
+            }
+        }
+
+        if (!idleModeRequested && !dxlModeAlreadySet)
+        {
+            if (auto result = motors[j]->setOperatingMode(dxlMode); !result.isSuccess())
+            {
+                yCIError(XTR, id()) << "Failed to set control mode:" << dynamixel::getErrorMessage(result.error());
+                return yarp::dev::ReturnValue_error_method_failed;
+            }
+
+            yCIInfo(XTR, id()) << "Control mode of joint" << j << "set to" << yarp::os::Vocab32::decode(static_cast<yarp::conf::vocab32_t>(mode));
+        }
+
+        if (motors[j]->getTorqueStatus() == 0 && !idleModeRequested)
+        {
+            if (auto result = motors[j]->enableTorque(); !result.isSuccess())
+            {
+                yCIError(XTR, id()) << "Failed to enable torque:" << dynamixel::getErrorMessage(result.error());
+                return yarp::dev::ReturnValue_error_method_failed;
+            }
         }
     }
 
-    if (!idleModeRequested && !dxlModeAlreadySet)
+    if (mode == yarp::dev::SelectableControlModeEnum::VOCAB_CM_POSITION)
     {
-        if (auto result = motors[j]->setOperatingMode(dxlMode); !result.isSuccess())
-        {
-            yCIError(XTR, id()) << "Failed to set control mode:" << dynamixel::getErrorMessage(result.error());
-            return yarp::dev::ReturnValue_error_method_failed;
-        }
-
-        yCIInfo(XTR, id()) << "Control mode of joint" << j << "set to" << yarp::os::Vocab32::decode(static_cast<yarp::conf::vocab32_t>(mode));
-    }
-
-    if (motors[j]->getTorqueStatus() == 0 && !idleModeRequested)
-    {
-        if (auto result = motors[j]->enableTorque(); !result.isSuccess())
-        {
-            yCIError(XTR, id()) << "Failed to enable torque:" << dynamixel::getErrorMessage(result.error());
-            return yarp::dev::ReturnValue_error_method_failed;
-        }
+        std::lock_guard lock(axisMutex);
+        refPositions[j] = lastJointPositions[j];
     }
 
     return yarp::dev::ReturnValue_ok;
@@ -232,89 +242,108 @@ yarp::dev::ReturnValue XTrainer::setControlModes(const std::vector<int> & joints
 
     yCIDebug(XTR, id()) << "Setting control modes of joint(s)" << joints << "to" << modesStr;
 
-    std::lock_guard lock(dxlMutex);
-
-    auto executorOff = connector->createGroupExecutor();
-
     for (auto j = 0; j < joints.size(); j++)
     {
-        const bool idleModeRequested = modes[j] == yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE;
-        const bool dxlModeAlreadySet = dxlModes[j] == motors[joints[j]]->getOperatingModeStatus();
-
-        if (motors[joints[j]]->getTorqueStatus() == 1 && (idleModeRequested || !dxlModeAlreadySet))
-        {
-            executorOff->addCmd(motors[joints[j]]->stageDisableTorque());
-
-            if (joints[j] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
-            {
-                executorOff->addCmd(motors[EXTRA_MOTOR_IDX]->stageDisableTorque());
-            }
-        }
+        refPositions[joints[j]] = refVelocities[joints[j]] = refTorques[joints[j]] = 0.0;
     }
 
-    if (!executorOff->getStagedWriteCommands().empty())
     {
-        if (auto result = executorOff->executeWrite(); !result.isSuccess())
+        std::lock_guard lock(dxlMutex);
+
+        auto executorOff = connector->createGroupExecutor();
+
+        for (auto j = 0; j < joints.size(); j++)
         {
-            yCIError(XTR, id()) << "Failed to disable torque (staged):" << dynamixel::getErrorMessage(result.error());
-            return yarp::dev::ReturnValue_error_method_failed;
-        }
-    }
+            const bool idleModeRequested = modes[j] == yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE;
+            const bool dxlModeAlreadySet = dxlModes[j] == motors[joints[j]]->getOperatingModeStatus();
 
-    if (std::all_of(modes.begin(), modes.end(), [](auto mode) { return mode == yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE; }))
-    {
-        auto decoded = static_cast<yarp::conf::vocab32_t>(yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE);
-        yCIInfo(XTR, id()) << "Control mode of all selected joints set to" << yarp::os::Vocab32::decode(decoded);
-        return yarp::dev::ReturnValue_ok;
-    }
-
-    for (auto j = 0; j < joints.size(); j++)
-    {
-        const bool idleModeRequested = modes[j] == yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE;
-        const bool dxlModeAlreadySet = dxlModes[j] == motors[joints[j]]->getOperatingModeStatus();
-
-        if (!idleModeRequested && !dxlModeAlreadySet)
-        {
-            if (auto result = motors[joints[j]]->setOperatingMode(dxlModes[j]); !result.isSuccess())
+            if (motors[joints[j]]->getTorqueStatus() == 1 && (idleModeRequested || !dxlModeAlreadySet))
             {
-                yCIError(XTR, id()) << "Failed to set control mode:" << dynamixel::getErrorMessage(result.error());
-                return yarp::dev::ReturnValue_error_method_failed;
-            }
+                executorOff->addCmd(motors[joints[j]]->stageDisableTorque());
 
-            if (joints[j] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
-            {
-                if (auto result = motors[EXTRA_MOTOR_IDX]->setOperatingMode(dxlModes[j]); !result.isSuccess())
+                if (joints[j] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
                 {
-                    yCIError(XTR, id()) << "Failed to set control mode for extra motor:" << dynamixel::getErrorMessage(result.error());
-                    return yarp::dev::ReturnValue_error_method_failed;
+                    executorOff->addCmd(motors[EXTRA_MOTOR_IDX]->stageDisableTorque());
                 }
             }
         }
-    }
 
-    auto executorOn = connector->createGroupExecutor();
-
-    for (auto j = 0; j < joints.size(); j++)
-    {
-        const bool idleModeRequested = modes[j] == yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE;
-
-        if (motors[joints[j]]->getTorqueStatus() == 0 && !idleModeRequested)
+        if (!executorOff->getStagedWriteCommands().empty())
         {
-            executorOn->addCmd(motors[joints[j]]->stageEnableTorque());
-
-            if (joints[j] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
+            if (auto result = executorOff->executeWrite(); !result.isSuccess())
             {
-                executorOn->addCmd(motors[EXTRA_MOTOR_IDX]->stageEnableTorque());
+                yCIError(XTR, id()) << "Failed to disable torque (staged):" << dynamixel::getErrorMessage(result.error());
+                return yarp::dev::ReturnValue_error_method_failed;
+            }
+        }
+
+        if (std::all_of(modes.begin(), modes.end(), [](auto mode) { return mode == yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE; }))
+        {
+            auto decoded = static_cast<yarp::conf::vocab32_t>(yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE);
+            yCIInfo(XTR, id()) << "Control mode of all selected joints set to" << yarp::os::Vocab32::decode(decoded);
+            return yarp::dev::ReturnValue_ok;
+        }
+
+        for (auto j = 0; j < joints.size(); j++)
+        {
+            const bool idleModeRequested = modes[j] == yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE;
+            const bool dxlModeAlreadySet = dxlModes[j] == motors[joints[j]]->getOperatingModeStatus();
+
+            if (!idleModeRequested && !dxlModeAlreadySet)
+            {
+                if (auto result = motors[joints[j]]->setOperatingMode(dxlModes[j]); !result.isSuccess())
+                {
+                    yCIError(XTR, id()) << "Failed to set control mode:" << dynamixel::getErrorMessage(result.error());
+                    return yarp::dev::ReturnValue_error_method_failed;
+                }
+
+                if (joints[j] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
+                {
+                    if (auto result = motors[EXTRA_MOTOR_IDX]->setOperatingMode(dxlModes[j]); !result.isSuccess())
+                    {
+                        yCIError(XTR, id()) << "Failed to set control mode for extra motor:" << dynamixel::getErrorMessage(result.error());
+                        return yarp::dev::ReturnValue_error_method_failed;
+                    }
+                }
+            }
+        }
+
+        auto executorOn = connector->createGroupExecutor();
+
+        for (auto j = 0; j < joints.size(); j++)
+        {
+            const bool idleModeRequested = modes[j] == yarp::dev::SelectableControlModeEnum::VOCAB_CM_IDLE;
+
+            if (motors[joints[j]]->getTorqueStatus() == 0 && !idleModeRequested)
+            {
+                executorOn->addCmd(motors[joints[j]]->stageEnableTorque());
+
+                if (joints[j] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
+                {
+                    executorOn->addCmd(motors[EXTRA_MOTOR_IDX]->stageEnableTorque());
+                }
+            }
+        }
+
+        if (!executorOn->getStagedWriteCommands().empty())
+        {
+            if (auto result = executorOn->executeWrite(); !result.isSuccess())
+            {
+                yCIError(XTR, id()) << "Failed to enable torque (staged):" << dynamixel::getErrorMessage(result.error());
+                return yarp::dev::ReturnValue_error_method_failed;
             }
         }
     }
 
-    if (!executorOn->getStagedWriteCommands().empty())
+    axisMutex.lock();
+    auto local = lastJointPositions;
+    axisMutex.unlock();
+
+    for (auto j = 0; j < joints.size(); j++)
     {
-        if (auto result = executorOn->executeWrite(); !result.isSuccess())
+        if (modes[j] == yarp::dev::SelectableControlModeEnum::VOCAB_CM_POSITION)
         {
-            yCIError(XTR, id()) << "Failed to enable torque (staged):" << dynamixel::getErrorMessage(result.error());
-            return yarp::dev::ReturnValue_error_method_failed;
+            refPositions[joints[j]] = local[joints[j]];
         }
     }
 

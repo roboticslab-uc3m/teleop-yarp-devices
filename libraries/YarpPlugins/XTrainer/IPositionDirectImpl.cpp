@@ -2,6 +2,7 @@
 
 #include "XTrainer.hpp"
 
+#include <algorithm> // std::copy
 #include <numeric> // std::iota
 
 #include <yarp/os/LogStream.h>
@@ -29,6 +30,7 @@ yarp::dev::ReturnValue XTrainer::setPosition(int j, double ref)
         return yarp::dev::ReturnValue_error_method_failed;
     }
 
+    refPositions[j] = ref;
     return yarp::dev::ReturnValue_ok;
 }
 
@@ -66,6 +68,11 @@ yarp::dev::ReturnValue XTrainer::setPositions(int n_joint, const int * joints, c
         return yarp::dev::ReturnValue_error_method_failed;
     }
 
+    for (auto i = 0; i < n_joint; i++)
+    {
+        refPositions[joints[i]] = refs[i];
+    }
+
     return yarp::dev::ReturnValue_ok;
 }
 
@@ -74,35 +81,28 @@ yarp::dev::ReturnValue XTrainer::setPositions(int n_joint, const int * joints, c
 yarp::dev::ReturnValue XTrainer::getRefPosition(int joint, double * ref)
 {
     CHECK_JOINT(joint);
-    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+    *ref = refPositions[joint];
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
 
 yarp::dev::ReturnValue XTrainer::getRefPositions(double * refs)
 {
-    bool ok = true;
-
-    for (auto j = 0; j < N_CBOARD_AXES; j++)
-    {
-        ok &= getRefPosition(j, &refs[j]);
-    }
-
-    return ok ? yarp::dev::ReturnValue_ok : yarp::dev::ReturnValue_error_method_failed;
+    std::copy(refPositions.begin(), refPositions.end(), refs);
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
 
 yarp::dev::ReturnValue XTrainer::getRefPositions(int n_joint, const int * joints, double * refs)
 {
-    bool ok = true;
-
     for (auto i = 0; i < n_joint; i++)
     {
-        ok &= getRefPosition(joints[i], &refs[i]);
+        refs[i] = refPositions[joints[i]];
     }
 
-    return ok ? yarp::dev::ReturnValue_ok : yarp::dev::ReturnValue_error_method_failed;
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
