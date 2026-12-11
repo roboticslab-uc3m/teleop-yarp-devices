@@ -108,21 +108,18 @@ yarp::dev::ReturnValue XTrainer::getEncoderSpeeds(double * spds)
 yarp::dev::ReturnValue XTrainer::getEncoderAcceleration(int j, double * spds)
 {
     CHECK_JOINT(j);
-    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+    std::lock_guard lock(axisMutex);
+    *spds = lastJointAccelerations[j];
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
 
 yarp::dev::ReturnValue XTrainer::getEncoderAccelerations(double * accs)
 {
-    bool ok = true;
-
-    for (auto i = 0; i < N_CBOARD_AXES; i++)
-    {
-        ok &= getEncoderAcceleration(i, &accs[i]);
-    }
-
-    return ok ? yarp::dev::ReturnValue_ok : yarp::dev::ReturnValue_error_method_failed;
+    std::lock_guard lock(axisMutex);
+    std::copy(lastJointAccelerations.begin(), lastJointAccelerations.end(), accs);
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------

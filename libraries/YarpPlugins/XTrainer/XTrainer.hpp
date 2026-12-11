@@ -199,6 +199,7 @@ private:
 
     std::vector<double> lastJointPositions;
     std::vector<double> lastJointVelocities;
+    std::vector<double> lastJointAccelerations;
     std::vector<double> lastJointDutyRatios;
     std::vector<double> lastJointInputVoltages;
     std::vector<double> lastButtonStates;

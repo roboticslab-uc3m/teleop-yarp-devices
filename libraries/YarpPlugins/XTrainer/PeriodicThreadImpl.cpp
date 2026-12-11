@@ -152,8 +152,10 @@ void XTrainer::run()
 
         for (auto i = 0; i < N_CBOARD_AXES; i++) // all but the trigger motor
         {
+            const auto prevJointVelocities = lastJointVelocities[i];
             lastJointPositions[i] = jointPositionsBuffer[i] / reductions[i] - m_offsets[i];
             lastJointVelocities[i] = jointVelocitiesBuffer[i] * std::copysign(1.0, reductions[i]) * 360.0 / (m_encoderPulses * m_samplingPeriod);
+            lastJointAccelerations[i] = (lastJointVelocities[i] - prevJointVelocities) / m_period; // simple finite difference approximation
             lastJointDutyRatios[i] = jointDutyCyclesBuffer[i] * std::copysign(1.0, reductions[i]) / pwmFullScales[i];
             lastJointInputVoltages[i] = jointInputVoltageBuffer[i] * 0.1;
         }

@@ -293,6 +293,7 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
     lastJointPositions.resize(N_JOYPAD_AXES); // one additional motor for the trigger
     lastJointVelocities.resize(N_CBOARD_AXES);
+    lastJointAccelerations.resize(N_CBOARD_AXES);
     lastJointDutyRatios.resize(N_CBOARD_AXES);
     lastJointInputVoltages.resize(N_CBOARD_AXES);
     lastButtonStates.resize(N_JOYPAD_BUTTONS);
