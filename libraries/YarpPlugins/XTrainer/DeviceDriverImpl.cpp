@@ -158,11 +158,11 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
     yarp::os::ResourceFinder rf;
 
-    if (!rf.setDefaultContext("xtrainer"))
-    {
-        yCIError(XTR, id()) << "Failed to set default context";
-        return false;
-    }
+    // if (!rf.setDefaultContext("xtrainer"))
+    // {
+    //     yCIError(XTR, id()) << "Failed to set default context";
+    //     return false;
+    // }
 
     for (const auto & motor : motors)
     {
@@ -172,7 +172,7 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
         yCIInfo(XTR, id()) << "Got motor ID" << motorId << "with model number" << modelNumber << "and model name" << modelName;
 
-        auto path = rf.findFileByName("motors/" + std::to_string(modelNumber) + ".ini");
+        auto path = rf.findFileByName("robots/xtrainer/motors/" + std::to_string(modelNumber) + ".ini");
 
         yarp::os::Property motorConfig;
 

@@ -2,8 +2,8 @@
 <!DOCTYPE robot PUBLIC "-//YARP//DTD yarprobotinterface 3.0//EN" "http://www.yarp.it/DTD/yarprobotinterfaceV3.0.dtd">
 
 <robot name="agdr_xtrainer" portprefix="/xtrainer" build="0" xmlns:xi="http://www.w3.org/2001/XInclude">
-    <xi:include href="./config/xtrainer-left.xml" enabled_by="left" />
-    <xi:include href="./config/xtrainer-right.xml" enabled_by="right" />
+    <xi:include href="./xtrainer-left.xml" enabled_by="left" />
+    <xi:include href="./xtrainer-right.xml" enabled_by="right" />
 
     <xi:include href="./nws/controlBoard-left.xml" enabled_by="left" disabled_by="disable_cb" />
     <xi:include href="./nws/controlBoard-right.xml" enabled_by="right" disabled_by="disable_cb" />
