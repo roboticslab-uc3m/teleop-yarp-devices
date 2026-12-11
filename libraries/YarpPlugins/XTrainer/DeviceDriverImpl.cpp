@@ -6,6 +6,8 @@
 #include <unordered_set>
 
 #include <yarp/os/LogStream.h>
+#include <yarp/os/Property.h>
+#include <yarp/os/ResourceFinder.h>
 
 #include "LogComponent.hpp"
 
@@ -69,67 +71,10 @@ bool XTrainer::open(yarp::os::Searchable & config)
         return false;
     }
 
-    if (m_encoderPulses <= 0)
-    {
-        yCIError(XTR, id()) << "Invalid number of encoder pulses:" << m_encoderPulses;
-        return false;
-    }
-
-    if (m_samplingPeriod <= 0.0)
-    {
-        yCIError(XTR, id()) << "Invalid sampling period:" << m_samplingPeriod;
-        return false;
-    }
-
     if (m_offsets.size() != N_JOYPAD_AXES)
     {
         yCIError(XTR, id()) << "Invalid number of offsets, expected" << N_JOYPAD_AXES << "but got" << m_offsets.size();
         return false;
-    }
-
-    if (m_nominalVoltages.size() != N_JOYPAD_AXES)
-    {
-        yCIError(XTR, id()) << "Invalid number of nominal voltages, expected" << N_JOYPAD_AXES << "but got" << m_nominalVoltages.size();
-        return false;
-    }
-
-    for (const auto & nominalVoltage : m_nominalVoltages)
-    {
-        if (nominalVoltage <= 0.0)
-        {
-            yCIError(XTR, id()) << "Invalid nominal voltage in the list:" << nominalVoltage;
-            return false;
-        }
-    }
-
-    if (m_stallTorques.size() != N_JOYPAD_AXES)
-    {
-        yCIError(XTR, id()) << "Invalid number of stall torques, expected" << N_JOYPAD_AXES << "but got" << m_stallTorques.size();
-        return false;
-    }
-
-    for (const auto & stallTorque : m_stallTorques)
-    {
-        if (stallTorque <= 0.0)
-        {
-            yCIError(XTR, id()) << "Invalid stall torque in the list:" << stallTorque;
-            return false;
-        }
-    }
-
-    if (m_noLoadSpeeds.size() != N_JOYPAD_AXES)
-    {
-        yCIError(XTR, id()) << "Invalid number of no-load speeds, expected" << N_JOYPAD_AXES << "but got" << m_noLoadSpeeds.size();
-        return false;
-    }
-
-    for (const auto & noLoadSpeed : m_noLoadSpeeds)
-    {
-        if (noLoadSpeed <= 0.0)
-        {
-            yCIError(XTR, id()) << "Invalid no-load speed in the list:" << noLoadSpeed;
-            return false;
-        }
     }
 
     if (m_mins.size() != N_JOYPAD_AXES)
@@ -211,6 +156,14 @@ bool XTrainer::open(yarp::os::Searchable & config)
         motors.push_back(connector->createMotor(m_extraId)); // new size: N_JOYPAD_AXES + 1
     }
 
+    yarp::os::ResourceFinder rf;
+
+    if (!rf.setDefaultContext("xtrainer"))
+    {
+        yCIError(XTR, id()) << "Failed to set default context";
+        return false;
+    }
+
     for (const auto & motor : motors)
     {
         auto motorId = motor->getID();
@@ -218,6 +171,66 @@ bool XTrainer::open(yarp::os::Searchable & config)
         auto modelName = motor->getModelName();
 
         yCIInfo(XTR, id()) << "Got motor ID" << motorId << "with model number" << modelNumber << "and model name" << modelName;
+
+        auto path = rf.findFileByName("motors/" + std::to_string(modelNumber) + ".ini");
+
+        yarp::os::Property motorConfig;
+
+        if (path.empty() || !motorConfig.fromConfigFile(path))
+        {
+            yCIError(XTR, id()) << "Motor configuration file not found for model number" << modelNumber;
+            return false;
+        }
+
+        auto encoderPulsesMotor = motorConfig.find("encoderPulses").asInt32();
+
+        if (encoderPulsesMotor <= 0)
+        {
+            yCIError(XTR, id()) << "Invalid encoder pulses for motor ID" << motorId;
+            return false;
+        }
+
+        encoderPulses.push_back(encoderPulsesMotor);
+
+        auto samplingPeriod = motorConfig.find("samplingPeriod").asFloat64();
+
+        if (samplingPeriod <= 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid sampling period for motor ID" << motorId;
+            return false;
+        }
+
+        samplingPeriods.push_back(samplingPeriod);
+
+        auto nominalVoltage = motorConfig.find("nominalVoltage").asFloat64();
+
+        if (nominalVoltage <= 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid nominal voltage for motor ID" << motorId;
+            return false;
+        }
+
+        nominalVoltages.push_back(nominalVoltage);
+
+        auto stallTorque = motorConfig.find("stallTorque").asFloat64();
+
+        if (stallTorque <= 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid stall torque for motor ID" << motorId;
+            return false;
+        }
+
+        stallTorques.push_back(stallTorque);
+
+        auto noLoadSpeed = motorConfig.find("noLoadSpeed").asFloat64();
+
+        if (noLoadSpeed <= 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid no-load speed for motor ID" << motorId;
+            return false;
+        }
+
+        noLoadSpeeds.push_back(noLoadSpeed);
 
         if (auto result = connector->read1ByteData(motorId, 10); !result.isSuccess())
         {
@@ -228,7 +241,7 @@ bool XTrainer::open(yarp::os::Searchable & config)
         else
         {
             auto direction = (result.value() & 0b00000001) ? -1 : 1; // -1 for reversed, 1 for normal
-            reductions.push_back(direction * m_encoderPulses / 360.0);
+            reductions.push_back(direction * encoderPulsesMotor / 360.0);
         }
 
         if (auto result = motor->getPWMLimit(); !result.isSuccess())
@@ -256,7 +269,7 @@ bool XTrainer::open(yarp::os::Searchable & config)
         if (auto result = connector->read2ByteData(motorId, 32); !result.isSuccess())
         {
             yCIError(XTR, id()) << "Failed to get maximum voltage limit for motor ID" << motor->getID()
-                            << "with error:" << dynamixel::getErrorMessage(result.error());
+                                << "with error:" << dynamixel::getErrorMessage(result.error());
             return false;
         }
         else

@@ -154,7 +154,7 @@ void XTrainer::run()
         {
             const auto prevJointVelocities = lastJointVelocities[i];
             lastJointPositions[i] = jointPositionsBuffer[i] / reductions[i] - m_offsets[i];
-            lastJointVelocities[i] = jointVelocitiesBuffer[i] * std::copysign(1.0, reductions[i]) * 360.0 / (m_encoderPulses * m_samplingPeriod);
+            lastJointVelocities[i] = jointVelocitiesBuffer[i] * std::copysign(1.0, reductions[i]) * 360.0 / (encoderPulses[i] * samplingPeriods[i]);
             lastJointAccelerations[i] = (lastJointVelocities[i] - prevJointVelocities) / m_period; // simple finite difference approximation
             lastJointDutyRatios[i] = jointDutyCyclesBuffer[i] * std::copysign(1.0, reductions[i]) / pwmFullScales[i];
             lastJointInputVoltages[i] = jointInputVoltageBuffer[i] * 0.1;

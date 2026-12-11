@@ -190,6 +190,11 @@ private:
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;
     std::unique_ptr<dynamixel::GroupFastSyncRead> syncRead {nullptr};
 
+    std::vector<unsigned int> encoderPulses;
+    std::vector<double> samplingPeriods;
+    std::vector<double> nominalVoltages;
+    std::vector<double> stallTorques;
+    std::vector<double> noLoadSpeeds;
     std::vector<double> reductions; // positive: normal, negative: reversed
     std::vector<unsigned int> pwmFullScales;
     std::vector<double> minVoltageLimits;

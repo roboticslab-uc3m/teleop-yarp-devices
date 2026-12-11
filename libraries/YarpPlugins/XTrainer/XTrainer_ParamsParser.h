@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Wed Dec  9 18:19:02 2026
+// Generated on: Fri Dec 11 20:28:31 2026
 
 
 #ifndef XTRAINER_PARAMSPARSER_H
@@ -29,11 +29,6 @@
 * | -          | baudrate        | int            | -     | 2000000         | 1        | Baud rate of the serial port                | -                           |
 * | -          | motorIds        | vector<int>    | -     | (1 2 4 5 6 7 8) | 1        | Motor IDs                                   | 7th axis: trigger           |
 * | -          | extraId         | int            | -     | 3               | 1        | Extra motor ID                              | -1: not used                |
-* | -          | encoderPulses   | int            | -     | 4096            | 0        | Number of encoder pulses per revolution     | check .model file           |
-* | -          | samplingPeriod  | double         | s     | 0.064           | 0        | Sampling period for velocity measurements   | check .model file           |
-* | -          | nominalVoltages | vector<double> | V     | (0 0 0 0 0 0 0) | 0        | Nominal voltages for each motor             | check official specs        |
-* | -          | stallTorques    | vector<double> | N*m   | (0 0 0 0 0 0 0) | 0        | Stall torques for each motor                | check official specs        |
-* | -          | noLoadSpeeds    | vector<double> | rpm   | (0 0 0 0 0 0 0) | 0        | No-load speeds for each motor               | check official specs        |
 * | -          | offsets         | vector<double> | deg   | (0 0 0 0 0 0 0) | 1        | Offsets to apply to each motor              | -                           |
 * | -          | mins            | vector<double> | deg   | (0 0 0 0 0 0 0) | 1        | Minimum allowed positions for each motor    | -                           |
 * | -          | maxs            | vector<double> | deg   | (0 0 0 0 0 0 0) | 1        | Maximum allowed positions for each motor    | -                           |
@@ -43,7 +38,7 @@
 *
 * The device can be launched by yarpdev using one of the following examples (with and without all optional parameters):
 * \code{.unparsed}
-* yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --encoderPulses 4096 --samplingPeriod 0.064 --nominalVoltages \" (0 0 0 0 0 0 0) \" --stallTorques \" (0 0 0 0 0 0 0) \" --noLoadSpeeds \" (0 0 0 0 0 0 0) \" --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1 --useSafetySwitch true
+* yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1 --useSafetySwitch true
 * \endcode
 *
 * \code{.unparsed}
@@ -75,11 +70,6 @@ public:
     const std::string m_baudrate_defaultValue = {"2000000"};
     const std::string m_motorIds_defaultValue = {"(1 2 4 5 6 7 8)"};
     const std::string m_extraId_defaultValue = {"3"};
-    const std::string m_encoderPulses_defaultValue = {"4096"};
-    const std::string m_samplingPeriod_defaultValue = {"0.064"};
-    const std::string m_nominalVoltages_defaultValue = {"(0 0 0 0 0 0 0)"};
-    const std::string m_stallTorques_defaultValue = {"(0 0 0 0 0 0 0)"};
-    const std::string m_noLoadSpeeds_defaultValue = {"(0 0 0 0 0 0 0)"};
     const std::string m_offsets_defaultValue = {"(0 0 0 0 0 0 0)"};
     const std::string m_mins_defaultValue = {"(0 0 0 0 0 0 0)"};
     const std::string m_maxs_defaultValue = {"(0 0 0 0 0 0 0)"};
@@ -91,11 +81,6 @@ public:
     int m_baudrate = {2000000};
     std::vector<int> m_motorIds = { }; //Default values for lists are managed in the class constructor. It is highly recommended to provide a suggested value also for optional string parameters.
     int m_extraId = {3};
-    int m_encoderPulses = {4096};
-    double m_samplingPeriod = {0.064};
-    std::vector<double> m_nominalVoltages = { }; //Default values for lists are managed in the class constructor. It is highly recommended to provide a suggested value also for optional string parameters.
-    std::vector<double> m_stallTorques = { }; //Default values for lists are managed in the class constructor. It is highly recommended to provide a suggested value also for optional string parameters.
-    std::vector<double> m_noLoadSpeeds = { }; //Default values for lists are managed in the class constructor. It is highly recommended to provide a suggested value also for optional string parameters.
     std::vector<double> m_offsets = { }; //Default values for lists are managed in the class constructor. It is highly recommended to provide a suggested value also for optional string parameters.
     std::vector<double> m_mins = { }; //Default values for lists are managed in the class constructor. It is highly recommended to provide a suggested value also for optional string parameters.
     std::vector<double> m_maxs = { }; //Default values for lists are managed in the class constructor. It is highly recommended to provide a suggested value also for optional string parameters.

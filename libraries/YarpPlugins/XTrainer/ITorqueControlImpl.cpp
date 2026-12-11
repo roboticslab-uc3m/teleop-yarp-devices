@@ -19,10 +19,10 @@ double XTrainer::torqueToPwm(int j, double torque) const
     const auto vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
 
     // Voltage required to produce desired torque at stall.
-    const auto vTorque = torque * (m_nominalVoltages[j] / m_stallTorques[j]);
+    const auto vTorque = torque * (nominalVoltages[j] / stallTorques[j]);
 
     // Back-EMF voltage induced by current joint angular velocity (deg/s -> RPM via / 6.0).
-    const auto vBemf = lastJointVelocities[j] * (m_nominalVoltages[j] / m_noLoadSpeeds[j]) / 6.0;
+    const auto vBemf = lastJointVelocities[j] * (nominalVoltages[j] / noLoadSpeeds[j]) / 6.0;
 
     return std::clamp((vTorque + vBemf) / vBus, -1.0, 1.0);
 }
@@ -35,12 +35,12 @@ double XTrainer::pwmToTorque(int j, double pwm) const
     const auto vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
 
     // Back-EMF voltage induced by current joint angular velocity (deg/s -> RPM via / 6.0).
-    const auto vBemf = lastJointVelocities[j] * (m_nominalVoltages[j] / m_noLoadSpeeds[j]) / 6.0;
+    const auto vBemf = lastJointVelocities[j] * (nominalVoltages[j] / noLoadSpeeds[j]) / 6.0;
 
     // Isolate torque-producing voltage and convert back to joint torque [N*m].
     const auto vTorque = (pwm * vBus) - vBemf;
 
-    return vTorque * (m_stallTorques[j] / m_nominalVoltages[j]);
+    return vTorque * (stallTorques[j] / nominalVoltages[j]);
 }
 
 // -----------------------------------------------------------------------------
@@ -187,7 +187,7 @@ yarp::dev::ReturnValue XTrainer::getMotorTorqueParams(int j, yarp::dev::MotorTor
 yarp::dev::ReturnValue XTrainer::getTorqueRange(int j, double * min, double * max)
 {
     CHECK_JOINT(j);
-    *max = pwmFullScales[j] * maxVoltageLimits[j] * m_stallTorques[j] / m_nominalVoltages[j];
+    *max = pwmFullScales[j] * maxVoltageLimits[j] * stallTorques[j] / nominalVoltages[j];
     *min = -(*max);
     return yarp::dev::ReturnValue_ok;
 }

@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Wed Dec  9 18:19:02 2026
+// Generated on: Fri Dec 11 20:28:31 2026
 
 
 #include "XTrainer_ParamsParser.h"
@@ -38,63 +38,6 @@ XTrainer_ParamsParser::XTrainer_ParamsParser()
         else
         {
              yError() <<"parameter 'motorIds' is not a properly formatted bottle";
-        }
-    }
-
-    //Default value of parameternominalVoltages
-    {
-        m_nominalVoltages.clear();
-        yarp::os::Value tempVal;
-        tempVal.fromString(m_nominalVoltages_defaultValue.c_str());
-        yarp::os::Bottle* tempBot = tempVal.asList();
-        if (tempBot && tempBot->size()!=0)
-        {
-            for (size_t i=0; i<tempBot->size(); i++)
-            {
-                m_nominalVoltages.push_back(tempBot->get(i).asFloat64());
-            }
-        }
-        else
-        {
-             yError() <<"parameter 'nominalVoltages' is not a properly formatted bottle";
-        }
-    }
-
-    //Default value of parameterstallTorques
-    {
-        m_stallTorques.clear();
-        yarp::os::Value tempVal;
-        tempVal.fromString(m_stallTorques_defaultValue.c_str());
-        yarp::os::Bottle* tempBot = tempVal.asList();
-        if (tempBot && tempBot->size()!=0)
-        {
-            for (size_t i=0; i<tempBot->size(); i++)
-            {
-                m_stallTorques.push_back(tempBot->get(i).asFloat64());
-            }
-        }
-        else
-        {
-             yError() <<"parameter 'stallTorques' is not a properly formatted bottle";
-        }
-    }
-
-    //Default value of parameternoLoadSpeeds
-    {
-        m_noLoadSpeeds.clear();
-        yarp::os::Value tempVal;
-        tempVal.fromString(m_noLoadSpeeds_defaultValue.c_str());
-        yarp::os::Bottle* tempBot = tempVal.asList();
-        if (tempBot && tempBot->size()!=0)
-        {
-            for (size_t i=0; i<tempBot->size(); i++)
-            {
-                m_noLoadSpeeds.push_back(tempBot->get(i).asFloat64());
-            }
-        }
-        else
-        {
-             yError() <<"parameter 'noLoadSpeeds' is not a properly formatted bottle";
         }
     }
 
@@ -165,11 +108,6 @@ std::vector<std::string> XTrainer_ParamsParser::getListOfParams() const
     params.push_back("baudrate");
     params.push_back("motorIds");
     params.push_back("extraId");
-    params.push_back("encoderPulses");
-    params.push_back("samplingPeriod");
-    params.push_back("nominalVoltages");
-    params.push_back("stallTorques");
-    params.push_back("noLoadSpeeds");
     params.push_back("offsets");
     params.push_back("mins");
     params.push_back("maxs");
@@ -207,52 +145,6 @@ bool XTrainer_ParamsParser::getParamValue(const std::string& paramName, std::str
     if (paramName =="extraId")
     {
         paramValue = std::to_string(m_extraId);
-        return true;
-    }
-    if (paramName =="encoderPulses")
-    {
-        paramValue = std::to_string(m_encoderPulses);
-        return true;
-    }
-    if (paramName =="samplingPeriod")
-    {
-        paramValue = std::to_string(m_samplingPeriod);
-        return true;
-    }
-    if (paramName =="nominalVoltages")
-    {
-        std::ostringstream oss;
-        oss << "( ";
-        for (auto x : m_nominalVoltages)
-        {
-            oss << x << " ";
-        }
-        oss << " )";
-        paramValue = oss.str();
-        return true;
-    }
-    if (paramName =="stallTorques")
-    {
-        std::ostringstream oss;
-        oss << "( ";
-        for (auto x : m_stallTorques)
-        {
-            oss << x << " ";
-        }
-        oss << " )";
-        paramValue = oss.str();
-        return true;
-    }
-    if (paramName =="noLoadSpeeds")
-    {
-        std::ostringstream oss;
-        oss << "( ";
-        for (auto x : m_noLoadSpeeds)
-        {
-            oss << x << " ";
-        }
-        oss << " )";
-        paramValue = oss.str();
         return true;
     }
     if (paramName =="offsets")
@@ -411,121 +303,6 @@ bool      XTrainer_ParamsParser::parseParams(const yarp::os::Searchable & config
             return false;
         }
         prop_check.unput("extraId");
-    }
-
-    //Parser of parameter encoderPulses
-    {
-        if (config.check("encoderPulses"))
-        {
-            m_encoderPulses = config.find("encoderPulses").asInt64();
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'encoderPulses' using value:" << m_encoderPulses;
-        }
-        else
-        {
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'encoderPulses' using DEFAULT value:" << m_encoderPulses;
-        }
-        prop_check.unput("encoderPulses");
-    }
-
-    //Parser of parameter samplingPeriod
-    {
-        if (config.check("samplingPeriod"))
-        {
-            m_samplingPeriod = config.find("samplingPeriod").asFloat64();
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'samplingPeriod' using value:" << m_samplingPeriod;
-        }
-        else
-        {
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'samplingPeriod' using DEFAULT value:" << m_samplingPeriod;
-        }
-        prop_check.unput("samplingPeriod");
-    }
-
-    //Parser of parameter nominalVoltages
-    {
-        if (config.check("nominalVoltages"))
-        {
-            {
-                m_nominalVoltages.clear();
-                yarp::os::Bottle* tempBot = config.find("nominalVoltages").asList();
-                if (tempBot)
-                {
-                    std::string tempBots = tempBot->toString();
-                    for (size_t i=0; i<tempBot->size(); i++)
-                    {
-                        m_nominalVoltages.push_back(tempBot->get(i).asFloat64());
-                    }
-                }
-                else
-                {
-                     yCError(XTrainerParamsCOMPONENT) <<"parameter 'nominalVoltages' is not a properly formatted bottle";
-                }
-            }
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'nominalVoltages' using value:" << m_nominalVoltages;
-        }
-        else
-        {
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'nominalVoltages' using DEFAULT value:" << m_nominalVoltages;
-        }
-        prop_check.unput("nominalVoltages");
-    }
-
-    //Parser of parameter stallTorques
-    {
-        if (config.check("stallTorques"))
-        {
-            {
-                m_stallTorques.clear();
-                yarp::os::Bottle* tempBot = config.find("stallTorques").asList();
-                if (tempBot)
-                {
-                    std::string tempBots = tempBot->toString();
-                    for (size_t i=0; i<tempBot->size(); i++)
-                    {
-                        m_stallTorques.push_back(tempBot->get(i).asFloat64());
-                    }
-                }
-                else
-                {
-                     yCError(XTrainerParamsCOMPONENT) <<"parameter 'stallTorques' is not a properly formatted bottle";
-                }
-            }
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'stallTorques' using value:" << m_stallTorques;
-        }
-        else
-        {
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'stallTorques' using DEFAULT value:" << m_stallTorques;
-        }
-        prop_check.unput("stallTorques");
-    }
-
-    //Parser of parameter noLoadSpeeds
-    {
-        if (config.check("noLoadSpeeds"))
-        {
-            {
-                m_noLoadSpeeds.clear();
-                yarp::os::Bottle* tempBot = config.find("noLoadSpeeds").asList();
-                if (tempBot)
-                {
-                    std::string tempBots = tempBot->toString();
-                    for (size_t i=0; i<tempBot->size(); i++)
-                    {
-                        m_noLoadSpeeds.push_back(tempBot->get(i).asFloat64());
-                    }
-                }
-                else
-                {
-                     yCError(XTrainerParamsCOMPONENT) <<"parameter 'noLoadSpeeds' is not a properly formatted bottle";
-                }
-            }
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'noLoadSpeeds' using value:" << m_noLoadSpeeds;
-        }
-        else
-        {
-            yCInfo(XTrainerParamsCOMPONENT) << "Parameter 'noLoadSpeeds' using DEFAULT value:" << m_noLoadSpeeds;
-        }
-        prop_check.unput("noLoadSpeeds");
     }
 
     //Parser of parameter offsets
@@ -706,11 +483,6 @@ std::string      XTrainer_ParamsParser::getDocumentationOfDeviceParams() const
     doc = doc + std::string("'baudrate': Baud rate of the serial port\n");
     doc = doc + std::string("'motorIds': Motor IDs\n");
     doc = doc + std::string("'extraId': Extra motor ID\n");
-    doc = doc + std::string("'encoderPulses': Number of encoder pulses per revolution\n");
-    doc = doc + std::string("'samplingPeriod': Sampling period for velocity measurements\n");
-    doc = doc + std::string("'nominalVoltages': Nominal voltages for each motor\n");
-    doc = doc + std::string("'stallTorques': Stall torques for each motor\n");
-    doc = doc + std::string("'noLoadSpeeds': No-load speeds for each motor\n");
     doc = doc + std::string("'offsets': Offsets to apply to each motor\n");
     doc = doc + std::string("'mins': Minimum allowed positions for each motor\n");
     doc = doc + std::string("'maxs': Maximum allowed positions for each motor\n");
@@ -719,7 +491,7 @@ std::string      XTrainer_ParamsParser::getDocumentationOfDeviceParams() const
     doc = doc + std::string("'useSafetySwitch': Use the infrared sensor on the handle\n");
     doc = doc + std::string("\n");
     doc = doc + std::string("Here are some examples of invocation command with yarpdev, with all params:\n");
-    doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --encoderPulses 4096 --samplingPeriod 0.064 --nominalVoltages \" (0 0 0 0 0 0 0) \" --stallTorques \" (0 0 0 0 0 0 0) \" --noLoadSpeeds \" (0 0 0 0 0 0 0) \" --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1 --useSafetySwitch true\n";
+    doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1 --useSafetySwitch true\n";
     doc = doc + std::string("Using only mandatory params:\n");
     doc = doc + " yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \"\n";
     doc = doc + std::string("=============================================\n\n");    return doc;
