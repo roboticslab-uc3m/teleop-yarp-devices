@@ -158,12 +158,6 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
     yarp::os::ResourceFinder rf;
 
-    // if (!rf.setDefaultContext("xtrainer"))
-    // {
-    //     yCIError(XTR, id()) << "Failed to set default context";
-    //     return false;
-    // }
-
     for (const auto & motor : motors)
     {
         auto motorId = motor->getID();
@@ -301,7 +295,11 @@ bool XTrainer::open(yarp::os::Searchable & config)
             dualMotorSecondary = result.value();
         }
 
+        // difference between the main and secondary motor positions, converted to degrees
         dualMotorOffset = 0.5 * (dualMotorMain + dualMotorSecondary) / (encoderPulses[DUAL_MOTOR_AXIS_IDX] / 360.0);
+
+        // adjusted for dual motor configuration to correctly convert between joint torque and (single) motor PWM
+        stallTorques[DUAL_MOTOR_AXIS_IDX] *= 2.0;
     }
 
     lastJointPositions.resize(N_JOYPAD_AXES); // one additional motor for the trigger
