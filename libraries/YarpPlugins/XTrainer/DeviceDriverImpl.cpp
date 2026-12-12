@@ -277,6 +277,7 @@ bool XTrainer::open(yarp::os::Searchable & config)
         }
     }
 
+    if (m_extraId != EXTRA_MOTOR_NOT_USED)
     {
         int dualMotorMain, dualMotorSecondary;
 
