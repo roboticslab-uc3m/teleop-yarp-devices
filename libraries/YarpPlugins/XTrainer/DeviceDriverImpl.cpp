@@ -222,9 +222,9 @@ bool XTrainer::open(yarp::os::Searchable & config)
 
         stallTorques.push_back(stallTorque);
 
-        auto noLoadSpeed = motorConfig.find("noLoadSpeed").asFloat64();
+        auto noLoadSpeed = motorConfig.find("noLoadSpeedRPM").asInt32();
 
-        if (noLoadSpeed <= 0.0)
+        if (noLoadSpeed <= 0)
         {
             yCIError(XTR, id()) << "Invalid no-load speed for motor ID" << motorId;
             return false;
@@ -240,8 +240,7 @@ bool XTrainer::open(yarp::os::Searchable & config)
         }
         else
         {
-            auto direction = (result.value() & 0b00000001) ? -1 : 1; // -1 for reversed, 1 for normal
-            reductions.push_back(direction * encoderPulsesMotor / 360.0);
+            directions.push_back((result.value() & 0b00000001) ? direction::REVERSED : direction::NORMAL);
         }
 
         if (auto result = motor->getPWMLimit(); !result.isSuccess())
@@ -301,7 +300,7 @@ bool XTrainer::open(yarp::os::Searchable & config)
             dualMotorSecondary = result.value();
         }
 
-        dualMotorOffset = 0.5 * (dualMotorMain + dualMotorSecondary) / reductions[DUAL_MOTOR_AXIS_IDX];
+        dualMotorOffset = 0.5 * (dualMotorMain + dualMotorSecondary) / (encoderPulses[DUAL_MOTOR_AXIS_IDX] / 360.0);
     }
 
     lastJointPositions.resize(N_JOYPAD_AXES); // one additional motor for the trigger

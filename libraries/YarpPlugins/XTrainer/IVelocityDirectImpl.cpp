@@ -2,9 +2,6 @@
 
 #include "XTrainer.hpp"
 
-#include <cmath> // std::copysign
-
-#include <algorithm> // std::copy
 #include <numeric> // std::iota
 
 #include <yarp/os/LogStream.h>
@@ -24,7 +21,7 @@ yarp::dev::ReturnValue XTrainer::setRefVelocity(int j, double ref)
         return setRefVelocity(indices, values);
     }
 
-    const std::int32_t raw = ref * std::copysign(1.0, reductions[j]) * encoderPulses[j] * samplingPeriods[j] / 360.0;
+    const std::int32_t raw = ref * directions[j] * encoderPulses[j] * samplingPeriods[j] / 360.0;
 
     std::lock_guard lock(dxlMutex);
 
@@ -57,13 +54,13 @@ yarp::dev::ReturnValue XTrainer::setRefVelocity(const std::vector<int> & jnts, c
 
     for (auto i = 0; i < jnts.size(); i++)
     {
-        const std::int32_t raw = vels[i] * std::copysign(1.0, reductions[jnts[i]]) * encoderPulses[jnts[i]] * samplingPeriods[jnts[i]] / 360.0;
+        const std::int32_t raw = vels[i] * directions[jnts[i]] * encoderPulses[jnts[i]] * samplingPeriods[jnts[i]] / 360.0;
         executor->addCmd(motors[jnts[i]]->stageSetGoalVelocity(raw));
 
         if (jnts[i] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
         {
             // note the negative sign for the reduction (both motors are opposed to each other)
-            const std::int32_t rawExtra = vels[i] * std::copysign(1.0, -reductions[EXTRA_MOTOR_IDX]) * encoderPulses[EXTRA_MOTOR_IDX] * samplingPeriods[EXTRA_MOTOR_IDX] / 360.0;
+            const std::int32_t rawExtra = vels[i] * -directions[EXTRA_MOTOR_IDX] * encoderPulses[EXTRA_MOTOR_IDX] * samplingPeriods[EXTRA_MOTOR_IDX] / 360.0;
             executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalVelocity(rawExtra));
         }
     }

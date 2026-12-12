@@ -2,8 +2,6 @@
 
 #include "XTrainer.hpp"
 
-#include <cmath> // std::copysign, std::round
-
 #include <algorithm> // std::clamp, std::copy
 #include <numeric> // std::iota
 
@@ -57,7 +55,7 @@ yarp::dev::ReturnValue XTrainer::setRefTorque(int j, double t)
     }
 
     axisMutex.lock();
-    const auto raw = torqueToPwm(j, t) * pwmFullScales[j] * std::copysign(1.0, reductions[j]);
+    const std::int16_t raw = torqueToPwm(j, t) * pwmFullScales[j] * directions[j];
     axisMutex.unlock();
 
     std::lock_guard lock(dxlMutex);
@@ -92,7 +90,7 @@ yarp::dev::ReturnValue XTrainer::setRefTorques(int n_joint, const int * joints, 
 
         for (auto i = 0; i < n_joint; i++)
         {
-            rawValues[i] = torqueToPwm(joints[i], refs[i]) * pwmFullScales[joints[i]] * std::copysign(1.0, reductions[joints[i]]);
+            rawValues[i] = torqueToPwm(joints[i], refs[i]) * pwmFullScales[joints[i]] * directions[joints[i]];
         }
     }
 

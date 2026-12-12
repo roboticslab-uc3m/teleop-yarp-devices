@@ -2,8 +2,6 @@
 
 #include "XTrainer.hpp"
 
-#include <cmath> // std::copysign
-
 #include <algorithm> // std::any_of, std::clamp
 #include <optional>
 
@@ -153,16 +151,16 @@ void XTrainer::run()
         for (auto i = 0; i < N_CBOARD_AXES; i++) // all but the trigger motor
         {
             // const auto prevJointVelocities = lastJointVelocities[i];
-            lastJointPositions[i] = jointPositionsBuffer[i] / reductions[i] - m_offsets[i];
-            lastJointVelocities[i] = jointVelocitiesBuffer[i] * std::copysign(1.0, reductions[i]) * 360.0 / (encoderPulses[i] * samplingPeriods[i]);
+            lastJointPositions[i] = jointPositionsBuffer[i] * directions[i] / (encoderPulses[i] / 360.0) - m_offsets[i];
+            lastJointVelocities[i] = jointVelocitiesBuffer[i] * directions[i] / (encoderPulses[i] * samplingPeriods[i] / 360.0);
             lastJointAccelerations[i] = 0.0; // disabled due to excess jitter: (lastJointVelocities[i] - prevJointVelocities) / m_period;
-            lastJointDutyRatios[i] = jointDutyCyclesBuffer[i] * std::copysign(1.0, reductions[i]) / pwmFullScales[i];
+            lastJointDutyRatios[i] = jointDutyCyclesBuffer[i] * directions[i] / pwmFullScales[i];
             lastJointInputVoltages[i] = jointInputVoltageBuffer[i] * 0.1;
         }
 
         if (auto index = N_JOYPAD_AXES - 1; !m_useSafetySwitch || (safetySwitchOpt.has_value() && safetySwitchOpt.value()))
         {
-            auto jointPosition = jointPositionsBuffer[index] / reductions[index] - m_offsets[index];
+            auto jointPosition = jointPositionsBuffer[index] * directions[index] / (encoderPulses[index] / 360.0) - m_offsets[index];
             auto normalized = jointPosition / (m_maxs[index] - m_mins[index]);
             lastJointPositions[index] = std::clamp(normalized, 0.0, 1.0);
         }

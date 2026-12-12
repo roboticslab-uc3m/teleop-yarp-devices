@@ -22,7 +22,7 @@ yarp::dev::ReturnValue XTrainer::setPosition(int j, double ref)
         return setPositions(indices.size(), indices.data(), values.data());
     }
 
-    const std::int32_t raw = (ref + m_offsets[j]) * reductions[j];
+    const std::int32_t raw = (ref + m_offsets[j]) * directions[j] * encoderPulses[j] / 360.0;
 
     std::lock_guard lock(dxlMutex);
 
@@ -55,13 +55,13 @@ yarp::dev::ReturnValue XTrainer::setPositions(int n_joint, const int * joints, c
 
     for (auto i = 0; i < n_joint; i++)
     {
-        const std::int32_t raw = (refs[i] + m_offsets[joints[i]]) * reductions[joints[i]];
+        const std::int32_t raw = (refs[i] + m_offsets[joints[i]]) * directions[joints[i]] * encoderPulses[joints[i]] / 360.0;
         executor->addCmd(motors[joints[i]]->stageSetGoalPosition(raw));
 
         if (joints[i] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
         {
             // note the negative sign (both motors are opposed to each other)
-            const std::int32_t rawExtra = (2 * dualMotorOffset - refs[i] + m_offsets[i]) * -reductions[i];
+            const std::int32_t rawExtra = (2 * dualMotorOffset - refs[i] + m_offsets[i]) * -directions[i] * encoderPulses[i] / 360.0;
             executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPosition(rawExtra));
         }
     }

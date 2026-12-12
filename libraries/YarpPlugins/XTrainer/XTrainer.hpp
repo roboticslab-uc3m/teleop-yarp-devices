@@ -43,6 +43,27 @@ static_assert(N_JOYPAD_AXES > N_CBOARD_AXES, " N_JOYPAD_AXES must be greater tha
  * @brief Contains XTrainer.
  */
 
+enum class direction : std::int8_t
+{
+    NORMAL = 1,
+    REVERSED = -1
+};
+
+constexpr double operator*(double angle, direction dir) noexcept
+{
+    return angle * static_cast<std::int8_t>(dir);
+}
+
+constexpr double operator*(direction dir, double angle) noexcept
+{
+    return angle * static_cast<std::int8_t>(dir);
+}
+
+constexpr direction operator-(direction dir) noexcept
+{
+    return (dir == direction::NORMAL) ? direction::REVERSED : direction::NORMAL;
+}
+
 /**
  * @ingroup XTrainer
  * @brief Implements several motor interfaces.
@@ -194,8 +215,8 @@ private:
     std::vector<double> samplingPeriods;
     std::vector<double> nominalVoltages;
     std::vector<double> stallTorques;
-    std::vector<double> noLoadSpeeds;
-    std::vector<double> reductions; // positive: normal, negative: reversed
+    std::vector<unsigned int> noLoadSpeeds; // [rpm]
+    std::vector<direction> directions;
     std::vector<unsigned int> pwmFullScales;
     std::vector<double> minVoltageLimits;
     std::vector<double> maxVoltageLimits;
