@@ -100,15 +100,12 @@ yarp::dev::ReturnValue XTrainer::setRefTorques(int n_joint, const int * joints, 
 
     for (auto i = 0; i < n_joint; i++)
     {
+        executor->addCmd(motors[joints[i]]->stageSetGoalPWM(rawValues[i]));
+
         if (joints[i] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
         {
-            // note the negative sign (both motors are opposed to each other) and the 0.5 factor
-            executor->addCmd(motors[joints[i]]->stageSetGoalPWM(rawValues[i] * 0.5));
-            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPWM(-rawValues[i] * 0.5));
-        }
-        else
-        {
-            executor->addCmd(motors[joints[i]]->stageSetGoalPWM(rawValues[i]));
+            // note the negative sign (both motors are opposed to each other) and the 2x factor in stallTorques[DUAL_MOTOR_AXIS_IDX]
+            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPWM(-rawValues[i]));
         }
     }
 
