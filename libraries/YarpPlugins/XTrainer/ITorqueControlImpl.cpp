@@ -88,14 +88,14 @@ yarp::dev::ReturnValue XTrainer::setRefTorques(const double * refs)
 
 yarp::dev::ReturnValue XTrainer::setRefTorques(int n_joint, const int * joints, const double * refs)
 {
-    std::vector<std::int16_t> rawValues(n_joint);
+    std::vector<double> pwms(n_joint);
 
     {
         std::lock_guard lock(axisMutex);
 
         for (auto i = 0; i < n_joint; i++)
         {
-            rawValues[i] = torqueToPwm(joints[i], refs[i]) * pwmFullScales[joints[i]] * directions[joints[i]];
+            pwms[i] = torqueToPwm(joints[i], refs[i]);
         }
     }
 
@@ -105,12 +105,15 @@ yarp::dev::ReturnValue XTrainer::setRefTorques(int n_joint, const int * joints, 
 
     for (auto i = 0; i < n_joint; i++)
     {
-        executor->addCmd(motors[joints[i]]->stageSetGoalPWM(rawValues[i]));
+        const std::int16_t raw = pwms[i] * pwmFullScales[joints[i]] * directions[joints[i]];
+        executor->addCmd(motors[joints[i]]->stageSetGoalPWM(raw));
 
         if (joints[i] == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
         {
-            // note the negative sign (both motors are opposed to each other) and the 2x factor in stallTorques[DUAL_MOTOR_AXIS_IDX]
-            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPWM(-rawValues[i]));
+            // note the negative sign (both motors are opposed to each other) and the 2x factor in
+            // stallTorques[DUAL_MOTOR_AXIS_IDX] and viscousGains[DUAL_MOTOR_AXIS_IDX] (see DeviceDriver::open)
+            const std::int16_t rawExtra = pwms[i] * pwmFullScales[EXTRA_MOTOR_IDX] * -directions[EXTRA_MOTOR_IDX];
+            executor->addCmd(motors[EXTRA_MOTOR_IDX]->stageSetGoalPWM(rawExtra));
         }
     }
 
