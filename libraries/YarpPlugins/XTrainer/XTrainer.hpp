@@ -216,6 +216,7 @@ private:
     std::vector<double> nominalVoltages;
     std::vector<double> stallTorques;
     std::vector<unsigned int> noLoadSpeeds; // [rpm]
+    std::vector<double> viscousGains;
     std::vector<direction> directions;
     std::vector<unsigned int> pwmFullScales;
     std::vector<double> minVoltageLimits;

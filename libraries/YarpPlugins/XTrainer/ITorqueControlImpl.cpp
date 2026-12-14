@@ -2,6 +2,8 @@
 
 #include "XTrainer.hpp"
 
+#include <cmath> // M_PI
+
 #include <algorithm> // std::clamp, std::copy
 #include <numeric> // std::iota
 
@@ -13,11 +15,14 @@
 
 double XTrainer::torqueToPwm(int j, double torque) const
 {
+    // Linear viscous assist [N*m] to trim remaining mechanical/H-bridge drag.
+    const double tauViscous = viscousGains[j] * lastJointVelocities[j] * (M_PI / 180.0);
+
     // Live supply voltage [V] (clamp if reading is invalid).
     const auto vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
 
     // Voltage required to produce desired torque at stall.
-    const auto vTorque = torque * (nominalVoltages[j] / stallTorques[j]);
+    const auto vTorque = (torque + tauViscous) * (nominalVoltages[j] / stallTorques[j]);
 
     // Back-EMF voltage induced by current joint angular velocity (deg/s -> RPM via / 6.0).
     const auto vBemf = lastJointVelocities[j] * (nominalVoltages[j] / noLoadSpeeds[j]) / 6.0;

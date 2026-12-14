@@ -184,55 +184,67 @@ bool XTrainer::open(yarp::os::Searchable & config)
             return false;
         }
 
-        auto encoderPulsesMotor = motorConfig.find("encoderPulses").asInt32();
+        yCIDebug(XTR, id()) << "Configuration:" << motorConfig.toString();
 
-        if (encoderPulsesMotor <= 0)
+        if (auto encoderPulsesMotor = motorConfig.find("encoderPulses").asInt32(); encoderPulsesMotor <= 0)
         {
             yCIError(XTR, id()) << "Invalid encoder pulses for motor ID" << motorId;
             return false;
         }
+        else
+        {
+            encoderPulses.push_back(encoderPulsesMotor);
+        }
 
-        encoderPulses.push_back(encoderPulsesMotor);
-
-        auto samplingPeriod = motorConfig.find("samplingPeriod").asFloat64();
-
-        if (samplingPeriod <= 0.0)
+        if (auto samplingPeriod = motorConfig.find("samplingPeriod").asFloat64(); samplingPeriod <= 0.0)
         {
             yCIError(XTR, id()) << "Invalid sampling period for motor ID" << motorId;
             return false;
         }
+        else
+        {
+            samplingPeriods.push_back(samplingPeriod);
+        }
 
-        samplingPeriods.push_back(samplingPeriod);
-
-        auto nominalVoltage = motorConfig.find("nominalVoltage").asFloat64();
-
-        if (nominalVoltage <= 0.0)
+        if (auto nominalVoltage = motorConfig.find("nominalVoltage").asFloat64(); nominalVoltage <= 0.0)
         {
             yCIError(XTR, id()) << "Invalid nominal voltage for motor ID" << motorId;
             return false;
         }
+        else
+        {
+            nominalVoltages.push_back(nominalVoltage);
+        }
 
-        nominalVoltages.push_back(nominalVoltage);
-
-        auto stallTorque = motorConfig.find("stallTorque").asFloat64();
-
-        if (stallTorque <= 0.0)
+        if (auto stallTorque = motorConfig.find("stallTorque").asFloat64(); stallTorque <= 0.0)
         {
             yCIError(XTR, id()) << "Invalid stall torque for motor ID" << motorId;
             return false;
         }
+        else
+        {
+            stallTorques.push_back(stallTorque);
+        }
 
-        stallTorques.push_back(stallTorque);
-
-        auto noLoadSpeed = motorConfig.find("noLoadSpeedRPM").asInt32();
-
-        if (noLoadSpeed <= 0)
+        if (auto noLoadSpeed = motorConfig.find("noLoadSpeedRPM").asInt32(); noLoadSpeed <= 0)
         {
             yCIError(XTR, id()) << "Invalid no-load speed for motor ID" << motorId;
             return false;
         }
+        else
+        {
+            noLoadSpeeds.push_back(noLoadSpeed);
+        }
 
-        noLoadSpeeds.push_back(noLoadSpeed);
+        if (auto viscousGain = motorConfig.find("viscousGain").asFloat64(); viscousGain < 0.0)
+        {
+            yCIError(XTR, id()) << "Invalid viscous gain for motor ID" << motorId;
+            return false;
+        }
+        else
+        {
+            viscousGains.push_back(viscousGain);
+        }
 
         if (auto result = connector->read1ByteData(motorId, 10); !result.isSuccess())
         {
