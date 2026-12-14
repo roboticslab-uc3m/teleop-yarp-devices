@@ -27,6 +27,7 @@
             --name /xtrainer/left/ccs
             --remote /xtrainer/left
             --local /xtrainer/left/nwc
+            --cmcPeriodMs 10
             --kinematics xtrainer-left.ini
             --ikPos nrjl
         </parameters>
@@ -42,6 +43,7 @@
             --name /xtrainer/right/ccs
             --remote /xtrainer/right
             --local /xtrainer/right/nwc
+            --cmcPeriodMs 10
             --kinematics xtrainer-right.ini
             --ikPos nrjl
         </parameters>
