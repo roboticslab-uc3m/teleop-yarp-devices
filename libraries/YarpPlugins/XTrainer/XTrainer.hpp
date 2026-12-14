@@ -222,6 +222,7 @@ private:
     std::vector<double> maxVoltageLimits;
 
     double dualMotorOffset {0.0};
+    double emaAlpha {1.0}; // 1-st order low-pass filter alpha factor (exponential moving average)
 
     std::vector<double> lastJointPositions;
     std::vector<double> lastJointVelocities;

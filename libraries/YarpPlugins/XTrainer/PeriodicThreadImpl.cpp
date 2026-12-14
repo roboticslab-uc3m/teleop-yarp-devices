@@ -150,9 +150,10 @@ void XTrainer::run()
 
         for (auto i = 0; i < N_CBOARD_AXES; i++) // all but the trigger motor
         {
-            // const auto prevJointVelocities = lastJointVelocities[i];
             lastJointPositions[i] = jointPositionsBuffer[i] * directions[i] / (encoderPulses[i] / 360.0) - m_offsets[i];
-            lastJointVelocities[i] = jointVelocitiesBuffer[i] * directions[i] / (encoderPulses[i] * samplingPeriods[i] / 360.0);
+            const auto unfilteredJointVelocities = jointVelocitiesBuffer[i] * directions[i] / (encoderPulses[i] * samplingPeriods[i] / 360.0);
+            lastJointVelocities[i] += emaAlpha * (unfilteredJointVelocities - lastJointVelocities[i]);
+            // const auto prevJointVelocities = lastJointVelocities[i];
             lastJointAccelerations[i] = 0.0; // disabled due to excess jitter: (lastJointVelocities[i] - prevJointVelocities) / m_period;
             lastJointDutyRatios[i] = jointDutyCyclesBuffer[i] * directions[i] / pwmFullScales[i];
             lastJointInputVoltages[i] = jointInputVoltageBuffer[i] * 0.1;

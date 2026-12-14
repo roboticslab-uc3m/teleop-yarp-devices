@@ -2,6 +2,8 @@
 
 #include "XTrainer.hpp"
 
+#include <cmath> // std::exp, M_PI
+
 #include <algorithm> // std::find
 #include <unordered_set>
 
@@ -101,6 +103,12 @@ bool XTrainer::open(yarp::os::Searchable & config)
     if (m_period <= 0.0)
     {
         yCIError(XTR, id()) << "Invalid period:" << m_period;
+        return false;
+    }
+
+    if (m_cutoffFrequency < 0.0)
+    {
+        yCIError(XTR, id()) << "Invalid cutoff frequency:" << m_cutoffFrequency;
         return false;
     }
 
@@ -302,6 +310,9 @@ bool XTrainer::open(yarp::os::Searchable & config)
         stallTorques[DUAL_MOTOR_AXIS_IDX] *= 2.0;
         viscousGains[DUAL_MOTOR_AXIS_IDX] *= 2.0;
     }
+
+    emaAlpha = 1.0 - std::exp(-2.0 * M_PI * m_cutoffFrequency * m_period);
+    yCIInfo(XTR, id()) << "EMA alpha set to (velocity filter):" << emaAlpha;
 
     lastJointPositions.resize(N_JOYPAD_AXES); // one additional motor for the trigger
     lastJointVelocities.resize(N_CBOARD_AXES);

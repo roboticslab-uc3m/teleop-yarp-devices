@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Fri Dec 11 20:28:31 2026
+// Generated on: Mon Dec 14 17:19:50 2026
 
 
 #ifndef XTRAINER_PARAMSPARSER_H
@@ -33,12 +33,13 @@
 * | -          | mins            | vector<double> | deg   | (0 0 0 0 0 0 0) | 1        | Minimum allowed positions for each motor    | -                           |
 * | -          | maxs            | vector<double> | deg   | (0 0 0 0 0 0 0) | 1        | Maximum allowed positions for each motor    | -                           |
 * | -          | period          | double         | s     | 0.01            | 0        | Period of the encoder acquisition loop      | -                           |
+* | -          | cutoffFrequency | double         | Hz    | 5.0             | 0        | Cutoff frequency for speed 1st-order LPF    | 0: disabled                 |
 * | -          | torqueSwitchId  | int            | -     | -1              | 0        | ID of button used as torque switch (on/off) | -1: not used                |
 * | -          | useSafetySwitch | bool           | -     | true            | 0        | Use the infrared sensor on the handle       | enables buttons and trigger |
 *
 * The device can be launched by yarpdev using one of the following examples (with and without all optional parameters):
 * \code{.unparsed}
-* yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \" --period 0.01 --torqueSwitchId -1 --useSafetySwitch true
+* yarpdev --device XTrainer --port /dev/ttyACM0 --baudrate 2000000 --motorIds \" (1 2 4 5 6 7 8) \" --extraId 3 --offsets \" (0 0 0 0 0 0 0) \" --mins \" (0 0 0 0 0 0 0) \" --maxs \" (0 0 0 0 0 0 0) \" --period 0.01 --cutoffFrequency 5.0 --torqueSwitchId -1 --useSafetySwitch true
 * \endcode
 *
 * \code{.unparsed}
@@ -74,6 +75,7 @@ public:
     const std::string m_mins_defaultValue = {"(0 0 0 0 0 0 0)"};
     const std::string m_maxs_defaultValue = {"(0 0 0 0 0 0 0)"};
     const std::string m_period_defaultValue = {"0.01"};
+    const std::string m_cutoffFrequency_defaultValue = {"5.0"};
     const std::string m_torqueSwitchId_defaultValue = {"-1"};
     const std::string m_useSafetySwitch_defaultValue = {"true"};
 
@@ -85,6 +87,7 @@ public:
     std::vector<double> m_mins = { }; //Default values for lists are managed in the class constructor. It is highly recommended to provide a suggested value also for optional string parameters.
     std::vector<double> m_maxs = { }; //Default values for lists are managed in the class constructor. It is highly recommended to provide a suggested value also for optional string parameters.
     double m_period = {0.01};
+    double m_cutoffFrequency = {5.0};
     int m_torqueSwitchId = {-1};
     bool m_useSafetySwitch = {true};
 

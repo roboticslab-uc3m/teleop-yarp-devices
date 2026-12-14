@@ -9,6 +9,7 @@
     <param name="mins">(-160 -100 -220 -125 -125 -240 0)</param>
     <param name="maxs">(160 100 40 125 125 45 33)</param>
     <param name="period">0.005</param>
+    <param name="cutoffFrequency">5.0</param>
     <param name="torqueSwitchId">0</param>
     <param name="useSafetySwitch">true</param>
 </device>

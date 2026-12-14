@@ -8,5 +8,6 @@
 |       | mins            | vector<double> | deg       | (0 0 0 0 0 0 0) | yes      | Minimum allowed positions for each motor    |                             |
 |       | maxs            | vector<double> | deg       | (0 0 0 0 0 0 0) | yes      | Maximum allowed positions for each motor    |                             |
 |       | period          | double         | s         | 0.01            | no       | Period of the encoder acquisition loop      |                             |
+|       | cutoffFrequency | double         | Hz        | 5.0             | no       | Cutoff frequency for speed 1st-order LPF    | 0: disabled                 |
 |       | torqueSwitchId  | int            |           | -1              | no       | ID of button used as torque switch (on/off) | -1: not used                |
 |       | useSafetySwitch | bool           |           | true            | no       | Use the infrared sensor on the handle       | enables buttons and trigger |
