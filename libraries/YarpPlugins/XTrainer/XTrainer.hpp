@@ -207,6 +207,8 @@ private:
     double torqueToPwm(int j, double torque) const;
     double pwmToTorque(int j, double pwm) const;
 
+    friend void getDynamicParams(int j, const XTrainer & xtr, double & tauViscous, double & tauDeadzone, double & vBus, double & vBemf);
+
     std::unique_ptr<dynamixel::Connector> connector {nullptr};
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;
     std::unique_ptr<dynamixel::GroupFastSyncRead> syncRead {nullptr};
@@ -214,10 +216,7 @@ private:
     // configuration read from motor .ini files
     std::vector<unsigned int> encoderPulses;
     std::vector<double> samplingPeriods;
-    std::vector<double> nominalVoltages;
-    std::vector<double> stallTorques;
-    std::vector<unsigned int> noLoadSpeeds; // [rpm]
-    std::vector<double> viscousGains;
+    std::vector<yarp::dev::MotorTorqueParameters> motorParams;
 
     // configuration read from live motor RAM
     std::vector<direction> directions;

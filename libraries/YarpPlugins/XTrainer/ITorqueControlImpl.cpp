@@ -13,25 +13,33 @@
 
 // -----------------------------------------------------------------------------
 
-double XTrainer::torqueToPwm(int j, double torque) const
+void getDynamicParams(int j, const XTrainer & xtr, double & tauViscous, double & tauDeadzone, double & vBus, double & vBemf)
 {
-    // Linear viscous assist [N*m] to trim remaining mechanical/H-bridge drag.
-    const auto tauViscous = viscousGains[j] * lastJointVelocities[j] * (M_PI / 180.0);
+    const auto visc = xtr.lastJointVelocities[j] >= 0.0 ? xtr.motorParams[j].viscousPos : xtr.motorParams[j].viscousNeg;
+    const auto coul = xtr.lastJointVelocities[j] >= 0.0 ? xtr.motorParams[j].coulombPos : xtr.motorParams[j].coulombNeg;
 
-    // Coulomb friction smoothing velocity [deg/s] for the tanh function.
-    const auto coulombSmoothVel = m_velSmoothFactor / (encoderPulses[j] * samplingPeriods[j] / 360.0);
+    // Linear viscous assist [N*m] to trim remaining mechanical/H-bridge drag.
+    tauViscous = visc * xtr.lastJointVelocities[j] * (M_PI / 180.0);
 
     // Smooth breakaway assist [N*m] to overcome static friction.
-    const auto tauDeadzone = m_deadzoneDuty * stallTorques[j] * std::tanh(lastJointVelocities[j] / coulombSmoothVel);
+    tauDeadzone = coul * std::tanh(xtr.lastJointVelocities[j] / xtr.motorParams[j].velocityThres);
 
     // Live supply voltage [V] (clamp if reading is invalid).
-    const auto vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
+    vBus = std::clamp(xtr.lastJointInputVoltages[j], xtr.minVoltageLimits[j], xtr.maxVoltageLimits[j]);
+
+    // Back-EMF voltage induced by current joint angular velocity.
+    vBemf = xtr.lastJointVelocities[j] * xtr.motorParams[j].bemf * xtr.motorParams[j].bemf_scale;
+}
+
+// -----------------------------------------------------------------------------
+
+double XTrainer::torqueToPwm(int j, double torque) const
+{
+    double tauViscous, tauDeadzone, vBus, vBemf;
+    getDynamicParams(j, *this, tauViscous, tauDeadzone, vBus, vBemf);
 
     // Voltage required to produce desired torque at stall.
-    const auto vTorque = (torque + tauViscous + tauDeadzone) * (nominalVoltages[j] / stallTorques[j]);
-
-    // Back-EMF voltage induced by current joint angular velocity (deg/s -> RPM via / 6.0).
-    const auto vBemf = lastJointVelocities[j] * (nominalVoltages[j] / noLoadSpeeds[j]) / 6.0;
+    const auto vTorque = (torque + tauViscous + tauDeadzone) * motorParams[j].ktau * motorParams[j].ktau_scale;
 
     return std::clamp((vTorque + vBemf) / vBus, -1.0, 1.0);
 }
@@ -40,25 +48,14 @@ double XTrainer::torqueToPwm(int j, double torque) const
 
 double XTrainer::pwmToTorque(int j, double pwm) const
 {
-    // Linear viscous assist [N*m] to trim remaining mechanical/H-bridge drag.
-    const auto tauViscous = viscousGains[j] * lastJointVelocities[j] * (M_PI / 180.0);
-
-    // Coulomb friction smoothing velocity [deg/s] for the tanh function.
-    const auto coulombSmoothVel = m_velSmoothFactor / (encoderPulses[j] * samplingPeriods[j] / 360.0);
-
-    // Smooth breakaway assist [N*m] to overcome static friction.
-    const auto tauDeadzone = m_deadzoneDuty * stallTorques[j] * std::tanh(lastJointVelocities[j] / coulombSmoothVel);
-
-    // Live supply voltage [V] (clamp if reading is invalid).
-    const auto vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
-
-    // Back-EMF voltage induced by current joint angular velocity (deg/s -> RPM via / 6.0).
-    const auto vBemf = lastJointVelocities[j] * (nominalVoltages[j] / noLoadSpeeds[j]) / 6.0;
+    double tauViscous, tauDeadzone, vBus, vBemf;
+    getDynamicParams(j, *this, tauViscous, tauDeadzone, vBus, vBemf);
 
     // Isolate torque-producing voltage and convert back to joint torque [N*m].
     const auto vTorque = (pwm * vBus) - vBemf;
 
-    return vTorque * (stallTorques[j] / nominalVoltages[j]) - tauViscous - tauDeadzone;
+    const auto ktauEff = motorParams[j].ktau * motorParams[j].ktau_scale;
+    return (ktauEff > 0.0 ? (vTorque / ktauEff) : 0.0) - tauViscous - tauDeadzone;
 }
 
 // -----------------------------------------------------------------------------
@@ -192,7 +189,17 @@ yarp::dev::ReturnValue XTrainer::getTorques(double * t)
 yarp::dev::ReturnValue XTrainer::setMotorTorqueParams(int j, const yarp::dev::MotorTorqueParameters params)
 {
     CHECK_JOINT(j);
-    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+    std::lock_guard lock(axisMutex);
+    motorParams[j] = params;
+
+    if (j == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
+    {
+        motorParams[DUAL_MOTOR_AXIS_IDX].ktau /= 2.0;
+        motorParams[DUAL_MOTOR_AXIS_IDX].coulombNeg = motorParams[DUAL_MOTOR_AXIS_IDX].coulombPos *= 2.0;
+        motorParams[DUAL_MOTOR_AXIS_IDX].viscousNeg = motorParams[DUAL_MOTOR_AXIS_IDX].viscousPos *= 2.0;
+    }
+
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
@@ -200,7 +207,19 @@ yarp::dev::ReturnValue XTrainer::setMotorTorqueParams(int j, const yarp::dev::Mo
 yarp::dev::ReturnValue XTrainer::getMotorTorqueParams(int j, yarp::dev::MotorTorqueParameters * params)
 {
     CHECK_JOINT(j);
-    return yarp::dev::ReturnValue_error_not_implemented_by_device;
+
+    axisMutex.lock();
+    *params = motorParams[j];
+    axisMutex.unlock();
+
+    if (j == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
+    {
+        params[DUAL_MOTOR_AXIS_IDX].ktau *= 2.0;
+        params[DUAL_MOTOR_AXIS_IDX].coulombNeg = params[DUAL_MOTOR_AXIS_IDX].coulombPos /= 2.0;
+        params[DUAL_MOTOR_AXIS_IDX].viscousNeg = params[DUAL_MOTOR_AXIS_IDX].viscousPos /= 2.0;
+    }
+
+    return yarp::dev::ReturnValue_ok;
 }
 
 // -----------------------------------------------------------------------------
@@ -208,7 +227,7 @@ yarp::dev::ReturnValue XTrainer::getMotorTorqueParams(int j, yarp::dev::MotorTor
 yarp::dev::ReturnValue XTrainer::getTorqueRange(int j, double * min, double * max)
 {
     CHECK_JOINT(j);
-    *max = pwmFullScales[j] * maxVoltageLimits[j] * stallTorques[j] / nominalVoltages[j];
+    *max = pwmFullScales[j] * maxVoltageLimits[j] / (motorParams[j].ktau * motorParams[j].ktau_scale);
     *min = -(*max);
     return yarp::dev::ReturnValue_ok;
 }

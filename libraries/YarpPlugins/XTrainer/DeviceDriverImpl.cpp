@@ -218,44 +218,36 @@ bool XTrainer::open(yarp::os::Searchable & config)
             samplingPeriods.push_back(samplingPeriod);
         }
 
-        if (auto nominalVoltage = motorConfig.find("nominalVoltage").asFloat64(); nominalVoltage <= 0.0)
+        double nominalVoltage = 0.0;
+
+        if (nominalVoltage = motorConfig.find("nominalVoltage").asFloat64(); nominalVoltage <= 0.0)
         {
             yCIError(XTR, id()) << "Invalid nominal voltage for motor ID" << motorId;
             return false;
         }
-        else
-        {
-            nominalVoltages.push_back(nominalVoltage);
-        }
 
-        if (auto stallTorque = motorConfig.find("stallTorque").asFloat64(); stallTorque <= 0.0)
+        double stallTorque = 0.0;
+
+        if (stallTorque = motorConfig.find("stallTorque").asFloat64(); stallTorque <= 0.0)
         {
             yCIError(XTR, id()) << "Invalid stall torque for motor ID" << motorId;
             return false;
         }
-        else
-        {
-            stallTorques.push_back(stallTorque);
-        }
 
-        if (auto noLoadSpeed = motorConfig.find("noLoadSpeedRPM").asInt32(); noLoadSpeed <= 0)
+        int noLoadSpeed = 0; // [rpm]
+
+        if (noLoadSpeed = motorConfig.find("noLoadSpeedRPM").asInt32(); noLoadSpeed <= 0)
         {
             yCIError(XTR, id()) << "Invalid no-load speed for motor ID" << motorId;
             return false;
         }
-        else
-        {
-            noLoadSpeeds.push_back(noLoadSpeed);
-        }
 
-        if (auto viscousGain = motorConfig.find("viscousGain").asFloat64(); viscousGain < 0.0)
+        double viscousGain = 0.0;
+
+        if (viscousGain = motorConfig.find("viscousGain").asFloat64(); viscousGain < 0.0)
         {
             yCIError(XTR, id()) << "Invalid viscous gain for motor ID" << motorId;
             return false;
-        }
-        else
-        {
-            viscousGains.push_back(viscousGain);
         }
 
         if (auto result = connector->read1ByteData(motorId, 10); !result.isSuccess())
@@ -301,6 +293,19 @@ bool XTrainer::open(yarp::os::Searchable & config)
         {
             maxVoltageLimits.push_back(result.value() * 0.1);
         }
+
+        yarp::dev::MotorTorqueParameters params;
+        params.bemf = nominalVoltage / (noLoadSpeed * 6.0); // convert rpm to deg/s
+        params.bemf_scale = 1.0;
+        params.ktau = nominalVoltage / stallTorque;
+        params.ktau_scale = 1.0;
+        params.viscousPos = viscousGain;
+        params.viscousNeg = params.viscousPos;
+        params.coulombPos = m_deadzoneDuty * stallTorque;
+        params.coulombNeg = params.coulombPos;
+        params.velocityThres = m_velSmoothFactor / (encoderPulses.back() * samplingPeriods.back() / 360.0);
+
+        motorParams.push_back(params);
     }
 
     if (m_extraId != EXTRA_MOTOR_NOT_USED)
@@ -331,8 +336,9 @@ bool XTrainer::open(yarp::os::Searchable & config)
         dualMotorOffset = 0.5 * (dualMotorMain + dualMotorSecondary) / (encoderPulses[DUAL_MOTOR_AXIS_IDX] / 360.0);
 
         // adjusted for dual motor configuration to correctly convert between joint torque and (single) motor PWM
-        stallTorques[DUAL_MOTOR_AXIS_IDX] *= 2.0;
-        viscousGains[DUAL_MOTOR_AXIS_IDX] *= 2.0;
+        motorParams[DUAL_MOTOR_AXIS_IDX].ktau /= 2.0;
+        motorParams[DUAL_MOTOR_AXIS_IDX].coulombNeg = motorParams[DUAL_MOTOR_AXIS_IDX].coulombPos *= 2.0;
+        motorParams[DUAL_MOTOR_AXIS_IDX].viscousNeg = motorParams[DUAL_MOTOR_AXIS_IDX].viscousPos *= 2.0;
     }
 
     emaAlpha = 1.0 - std::exp(-2.0 * M_PI * m_cutoffFrequency * m_period);
