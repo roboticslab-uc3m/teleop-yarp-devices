@@ -10,6 +10,8 @@
     <param name="maxs">(160 100 45 125 125 100 33)</param>
     <param name="period">0.005</param>
     <param name="cutoffFrequency">5.0</param>
+    <param name="deadzoneDuty">0.018</param>
+    <param name="velSmoothFactor">2.5</param>
     <param name="torqueSwitchId">0</param>
     <param name="useSafetySwitch">true</param>
 </device>

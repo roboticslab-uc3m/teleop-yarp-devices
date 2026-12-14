@@ -112,6 +112,18 @@ bool XTrainer::open(yarp::os::Searchable & config)
         return false;
     }
 
+    if (m_deadzoneDuty < 0.0 || m_deadzoneDuty > 1.0)
+    {
+        yCIError(XTR, id()) << "Invalid deadzone ratio:" << m_deadzoneDuty;
+        return false;
+    }
+
+    if (m_velSmoothFactor <= 0.0)
+    {
+        yCIError(XTR, id()) << "Invalid velocity smoothing factor:" << m_velSmoothFactor;
+        return false;
+    }
+
     if (m_torqueSwitchId > -1 && m_torqueSwitchId < N_JOYPAD_BUTTONS)
     {
         yCIInfo(XTR, id()) << "Using button with ID" << m_torqueSwitchId << "as torque switch";

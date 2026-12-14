@@ -2,7 +2,7 @@
 
 #include "XTrainer.hpp"
 
-#include <cmath> // M_PI
+#include <cmath> // M_PI, std::tanh
 
 #include <algorithm> // std::clamp, std::copy
 #include <numeric> // std::iota
@@ -16,13 +16,19 @@
 double XTrainer::torqueToPwm(int j, double torque) const
 {
     // Linear viscous assist [N*m] to trim remaining mechanical/H-bridge drag.
-    const double tauViscous = viscousGains[j] * lastJointVelocities[j] * (M_PI / 180.0);
+    const auto tauViscous = viscousGains[j] * lastJointVelocities[j] * (M_PI / 180.0);
+
+    // Coulomb friction smoothing velocity [deg/s] for the tanh function.
+    const auto coulombSmoothVel = m_velSmoothFactor / (encoderPulses[j] * samplingPeriods[j] / 360.0);
+
+    // Smooth breakaway assist [N*m] to overcome static friction.
+    const auto tauDeadzone = m_deadzoneDuty * stallTorques[j] * std::tanh(lastJointVelocities[j] / coulombSmoothVel);
 
     // Live supply voltage [V] (clamp if reading is invalid).
     const auto vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
 
     // Voltage required to produce desired torque at stall.
-    const auto vTorque = (torque + tauViscous) * (nominalVoltages[j] / stallTorques[j]);
+    const auto vTorque = (torque + tauViscous + tauDeadzone) * (nominalVoltages[j] / stallTorques[j]);
 
     // Back-EMF voltage induced by current joint angular velocity (deg/s -> RPM via / 6.0).
     const auto vBemf = lastJointVelocities[j] * (nominalVoltages[j] / noLoadSpeeds[j]) / 6.0;
