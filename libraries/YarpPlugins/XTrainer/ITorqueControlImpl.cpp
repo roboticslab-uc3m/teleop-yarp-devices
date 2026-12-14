@@ -40,6 +40,15 @@ double XTrainer::torqueToPwm(int j, double torque) const
 
 double XTrainer::pwmToTorque(int j, double pwm) const
 {
+    // Linear viscous assist [N*m] to trim remaining mechanical/H-bridge drag.
+    const auto tauViscous = viscousGains[j] * lastJointVelocities[j] * (M_PI / 180.0);
+
+    // Coulomb friction smoothing velocity [deg/s] for the tanh function.
+    const auto coulombSmoothVel = m_velSmoothFactor / (encoderPulses[j] * samplingPeriods[j] / 360.0);
+
+    // Smooth breakaway assist [N*m] to overcome static friction.
+    const auto tauDeadzone = m_deadzoneDuty * stallTorques[j] * std::tanh(lastJointVelocities[j] / coulombSmoothVel);
+
     // Live supply voltage [V] (clamp if reading is invalid).
     const auto vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
 
@@ -49,7 +58,7 @@ double XTrainer::pwmToTorque(int j, double pwm) const
     // Isolate torque-producing voltage and convert back to joint torque [N*m].
     const auto vTorque = (pwm * vBus) - vBemf;
 
-    return vTorque * (stallTorques[j] / nominalVoltages[j]);
+    return vTorque * (stallTorques[j] / nominalVoltages[j]) - tauViscous - tauDeadzone;
 }
 
 // -----------------------------------------------------------------------------
