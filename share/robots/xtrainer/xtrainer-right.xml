@@ -6,7 +6,7 @@
     <param name="motorIds">(11 12 14 15 16 17 18)</param>
     <param name="extraId">13</param>
     <param name="offsets">(315 135 90 133 222 90 172)</param>
-    <param name="mins">(-160 -100 -40 -125 -125 -200 0)</param>
+    <param name="mins">(-160 -100 -45 -125 -125 -200 0)</param>
     <param name="maxs">(160 100 220 125 125 200 33)</param>
     <param name="period">0.005</param>
     <param name="cutoffFrequency">5.0</param>
