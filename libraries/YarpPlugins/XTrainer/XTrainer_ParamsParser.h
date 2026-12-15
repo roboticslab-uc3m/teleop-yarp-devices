@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Mon Dec 14 19:46:18 2026
+// Generated on: Tue Dec 15 14:54:16 2026
 
 
 #ifndef XTRAINER_PARAMSPARSER_H
@@ -33,7 +33,7 @@
 * | -          | mins            | vector<double> | deg   | (0 0 0 0 0 0 0) | 1        | Minimum allowed positions for each motor    | -                           |
 * | -          | maxs            | vector<double> | deg   | (0 0 0 0 0 0 0) | 1        | Maximum allowed positions for each motor    | -                           |
 * | -          | period          | double         | s     | 0.01            | 0        | Period of the encoder acquisition loop      | -                           |
-* | -          | cutoffFrequency | double         | Hz    | 5.0             | 0        | Cutoff frequency for speed 1st-order LPF    | 0: disabled                 |
+* | -          | cutoffFrequency | double         | Hz    | 5.0             | 0        | Cutoff frequency for velocity 1st-order LPF | 0: disabled                 |
 * | -          | deadzoneDuty    | double         | -     | 0.018           | 0        | Duty fraction to overcome stall torques     | -                           |
 * | -          | velSmoothFactor | double         | -     | 2.5             | 0        | Velocity quantization smoothing multiplier  | -                           |
 * | -          | torqueSwitchId  | int            | -     | -1              | 0        | ID of button used as torque switch (on/off) | -1: not used                |

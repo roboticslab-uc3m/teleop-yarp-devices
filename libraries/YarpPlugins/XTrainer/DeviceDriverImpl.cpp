@@ -341,7 +341,8 @@ bool XTrainer::open(yarp::os::Searchable & config)
         motorParams[DUAL_MOTOR_AXIS_IDX].viscousNeg = motorParams[DUAL_MOTOR_AXIS_IDX].viscousPos *= 2.0;
     }
 
-    emaAlpha = 1.0 - std::exp(-2.0 * M_PI * m_cutoffFrequency * m_period);
+    // m_cutoffFrequency = 0.0 -> low-pass filter disabled -> emaAlpha = 1.0
+    emaAlpha = (m_cutoffFrequency != 0.0) ? (1.0 - std::exp(-2.0 * M_PI * m_cutoffFrequency * m_period)) : 1.0;
     yCIInfo(XTR, id()) << "EMA alpha set to (velocity filter):" << emaAlpha;
 
     lastJointPositions.resize(N_JOYPAD_AXES); // one additional motor for the trigger

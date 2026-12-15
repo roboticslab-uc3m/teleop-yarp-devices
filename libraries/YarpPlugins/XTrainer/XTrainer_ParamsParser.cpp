@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Mon Dec 14 19:46:18 2026
+// Generated on: Tue Dec 15 14:54:16 2026
 
 
 #include "XTrainer_ParamsParser.h"
@@ -547,7 +547,7 @@ std::string      XTrainer_ParamsParser::getDocumentationOfDeviceParams() const
     doc = doc + std::string("'mins': Minimum allowed positions for each motor\n");
     doc = doc + std::string("'maxs': Maximum allowed positions for each motor\n");
     doc = doc + std::string("'period': Period of the encoder acquisition loop\n");
-    doc = doc + std::string("'cutoffFrequency': Cutoff frequency for speed 1st-order LPF\n");
+    doc = doc + std::string("'cutoffFrequency': Cutoff frequency for velocity 1st-order LPF\n");
     doc = doc + std::string("'deadzoneDuty': Duty fraction to overcome stall torques\n");
     doc = doc + std::string("'velSmoothFactor': Velocity quantization smoothing multiplier\n");
     doc = doc + std::string("'torqueSwitchId': ID of button used as torque switch (on/off)\n");
