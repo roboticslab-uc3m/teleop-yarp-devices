@@ -8,7 +8,7 @@
 // This is an automatically generated file. Please do not edit it.
 // It will be re-generated if the cmake flag ALLOW_DEVICE_PARAM_PARSER_GENERATION is ON.
 
-// Generated on: Tue Dec 15 14:54:16 2026
+// Generated on: Tue Dec 15 18:24:13 2026
 
 
 #ifndef XTRAINER_PARAMSPARSER_H

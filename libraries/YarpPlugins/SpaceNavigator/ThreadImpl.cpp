@@ -4,6 +4,8 @@
 
 #include <yarp/os/SystemClock.h>
 
+#include <spnav.h>
+
 constexpr auto SLEEP_DURATION = 0.001; // [s]
 
 // -----------------------------------------------------------------------------

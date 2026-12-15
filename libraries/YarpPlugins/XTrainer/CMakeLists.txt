@@ -7,7 +7,7 @@ yarp_prepare_plugin(XTrainer
                     TYPE XTrainer
                     INCLUDE XTrainer.hpp
                     DEFAULT ON
-                    DEPENDS "dynamixel_sdk_FOUND;YARP_VERSION VERSION_GREATER_EQUAL 4.0"
+                    DEPENDS dynamixel_sdk_FOUND
                     EXTRA_CONFIG WRAPPER=controlBoard_nws_yarp
                     GENERATE_PARSER)
 

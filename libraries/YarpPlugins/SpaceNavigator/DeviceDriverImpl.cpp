@@ -4,6 +4,8 @@
 
 #include <yarp/os/LogStream.h>
 
+#include <spnav.h>
+
 #include "LogComponent.hpp"
 
 // -----------------------------------------------------------------------------

@@ -7,8 +7,6 @@
 
 #include <mutex>
 
-#include <yarp/conf/version.h>
-
 #include <yarp/os/Thread.h>
 
 #include <yarp/dev/DeviceDriver.h>
@@ -90,7 +88,6 @@ public:
     bool close() override;
 
     // --------- IJoypadController Declarations. Implementation in IJoypadControllerImpl.cpp ---------
-#if YARP_VERSION_COMPARE(>=, 4, 0, 0)
     yarp::dev::ReturnValue getAxisCount(std::size_t & axis_count) override;
     yarp::dev::ReturnValue getButtonCount(std::size_t & button_count) override;
     yarp::dev::ReturnValue getTrackballCount(std::size_t & trackball_count) override;
@@ -104,21 +101,6 @@ public:
     yarp::dev::ReturnValue getAllAxes(std::vector<double> & values) override;
     yarp::dev::ReturnValue getStick(std::size_t stick_id, yarp::dev::StickData & value, yarp::dev::IJoypadController::JoypadCtrl_coordinateMode coordinate_mode) override;
     yarp::dev::ReturnValue getTouch(std::size_t touch_id, std::vector<yarp::dev::TouchData> & value) override;
-#else
-    bool getAxisCount(unsigned int & axis_count) override;
-    bool getButtonCount(unsigned int & button_count) override;
-    bool getTrackballCount(unsigned int & trackball_count) override;
-    bool getHatCount(unsigned int & hat_count) override;
-    bool getTouchSurfaceCount(unsigned int & touch_count) override;
-    bool getStickCount(unsigned int & stick_count) override;
-    bool getStickDoF(unsigned int stick_id, unsigned int & DoF) override;
-    bool getButton(unsigned int button_id, float & value) override;
-    bool getTrackball(unsigned int trackball_id, yarp::sig::Vector & value) override;
-    bool getHat(unsigned int hat_id, unsigned char & value) override;
-    bool getAxis(unsigned int axis_id, double & value) override;
-    bool getStick(unsigned int stick_id, yarp::sig::Vector & value, yarp::dev::IJoypadController::JoypadCtrl_coordinateMode coordinate_mode) override;
-    bool getTouch(unsigned int touch_id, yarp::sig::Vector & value) override;
-#endif
 
 private:
     static char * getDevicePath(int id);
