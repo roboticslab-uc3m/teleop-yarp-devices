@@ -207,22 +207,28 @@ private:
     double torqueToPwm(int j, double torque) const;
     double pwmToTorque(int j, double pwm) const;
 
+    friend void getDynamicParams(int j, const XTrainer & xtr, double & tauViscous, double & tauDeadzone, double & vBus, double & vBemf);
+
     std::unique_ptr<dynamixel::Connector> connector {nullptr};
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;
     std::unique_ptr<dynamixel::GroupFastSyncRead> syncRead {nullptr};
 
+    // configuration read from motor .ini files
     std::vector<unsigned int> encoderPulses;
     std::vector<double> samplingPeriods;
-    std::vector<double> nominalVoltages;
-    std::vector<double> stallTorques;
-    std::vector<unsigned int> noLoadSpeeds; // [rpm]
+    std::vector<yarp::dev::MotorTorqueParameters> motorParams;
+
+    // configuration read from live motor RAM
     std::vector<direction> directions;
     std::vector<unsigned int> pwmFullScales;
     std::vector<double> minVoltageLimits;
     std::vector<double> maxVoltageLimits;
 
+    // precomputed cached values
     double dualMotorOffset {0.0};
+    double emaAlpha {1.0}; // 1-st order low-pass filter alpha factor (exponential moving average)
 
+    // last measured joint states updated in the background thread
     std::vector<double> lastJointPositions;
     std::vector<double> lastJointVelocities;
     std::vector<double> lastJointAccelerations;
@@ -230,12 +236,14 @@ private:
     std::vector<double> lastJointInputVoltages;
     std::vector<double> lastButtonStates;
 
+    // buffers for joint states used in the background thread
     std::vector<std::int32_t> jointPositionsBuffer;
     std::vector<std::int32_t> jointVelocitiesBuffer;
     std::vector<std::int16_t> jointDutyCyclesBuffer;
     std::vector<std::int16_t> jointInputVoltageBuffer;
     std::vector<double> buttonStatesBuffer;
 
+    // reference joint commands
     std::vector<double> refPositions;
     std::vector<double> refVelocities;
     std::vector<double> refTorques;
