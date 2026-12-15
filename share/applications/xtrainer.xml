@@ -95,6 +95,44 @@
         </dependencies>
     </module>
     <module>
+        <name>ftCompensation</name>
+        <parameters>
+            --mode wrench
+            --period 0.01
+            --enableImpedance
+            --linStiffness 100.0
+            --linDamping 10.0
+            --rotStiffness 1.0
+            --rotDamping 0.1
+            --CARTESIAN::device CartesianControlClient
+            --CARTESIAN::local /ftImpedance/ccc
+            --CARTESIAN::remote /xtrainer/left/ccs
+        </parameters>
+        <node>localhost</node>
+        <dependencies>
+            <port timeout="5.0">/xtrainer/left/ccs/state:o</port>
+        </dependencies>
+    </module>
+    <module>
+        <name>ftCompensation</name>
+        <parameters>
+            --mode wrench
+            --period 0.01
+            --enableImpedance
+            --linStiffness 100.0
+            --linDamping 10.0
+            --rotStiffness 1.0
+            --rotDamping 0.1
+            --CARTESIAN::device CartesianControlClient
+            --CARTESIAN::local /ftImpedance/ccc
+            --CARTESIAN::remote /xtrainer/right/ccs
+        </parameters>
+        <node>localhost</node>
+        <dependencies>
+            <port timeout="5.0">/xtrainer/right/ccs/state:o</port>
+        </dependencies>
+    </module>
+    <module>
         <name>ros2 run abb_egm_driver egm_driver</name>
         <parameters>
             --ros-args
