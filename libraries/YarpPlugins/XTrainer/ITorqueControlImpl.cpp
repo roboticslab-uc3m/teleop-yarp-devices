@@ -228,6 +228,12 @@ yarp::dev::ReturnValue XTrainer::getTorqueRange(int j, double * min, double * ma
 {
     CHECK_JOINT(j);
     *max = pwmFullScales[j] * maxVoltageLimits[j] / (motorParams[j].ktau * motorParams[j].ktau_scale);
+
+    if (j == DUAL_MOTOR_AXIS_IDX && m_extraId != EXTRA_MOTOR_NOT_USED)
+    {
+        *max /= 2.0;
+    }
+
     *min = -(*max);
     return yarp::dev::ReturnValue_ok;
 }
