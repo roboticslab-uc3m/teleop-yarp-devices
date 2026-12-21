@@ -133,6 +133,38 @@
         </dependencies>
     </module>
     <module>
+        <name>hapticFeedback</name>
+        <parameters>
+            --SENSOR::device FakeSensor
+            --SENSOR::plane "(0.0 0.0 1.0 0.0)"
+            --SENSOR::stiffness 1000.0
+            --SENSOR::saturation 100.0
+            --CARTESIAN::device CartesianControlClient
+            --CARTESIAN::local /hapticFeedback/ccc
+            --CARTESIAN::remote /xtrainer/left/ccs
+        </parameters>
+        <node>localhost</node>
+        <dependencies>
+            <port timeout="5.0">/xtrainer/left/ccs/state:o</port>
+        </dependencies>
+    </module>
+    <module>
+        <name>hapticFeedback</name>
+        <parameters>
+            --SENSOR::device FakeSensor
+            --SENSOR::plane "(0.0 0.0 1.0 0.0)"
+            --SENSOR::stiffness 1000.0
+            --SENSOR::saturation 100.0
+            --CARTESIAN::device CartesianControlClient
+            --CARTESIAN::local /hapticFeedback/ccc
+            --CARTESIAN::remote /xtrainer/right/ccs
+        </parameters>
+        <node>localhost</node>
+        <dependencies>
+            <port timeout="5.0">/xtrainer/right/ccs/state:o</port>
+        </dependencies>
+    </module>
+    <module>
         <name>ros2 run abb_egm_driver egm_driver</name>
         <parameters>
             --ros-args
