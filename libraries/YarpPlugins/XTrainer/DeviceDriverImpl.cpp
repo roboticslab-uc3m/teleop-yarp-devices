@@ -218,6 +218,16 @@ bool XTrainer::open(yarp::os::Searchable & config)
             samplingPeriods.push_back(samplingPeriod);
         }
 
+        if (auto loadFrictionCoeff = motorConfig.find("loadFrictionCoeff").asFloat64(); loadFrictionCoeff < 0.0 || loadFrictionCoeff >= 1.0)
+        {
+            yCIError(XTR, id()) << "Invalid load friction coefficient for motor ID" << motorId;
+            return false;
+        }
+        else
+        {
+            loadFrictionCoeffs.push_back(loadFrictionCoeff);
+        }
+
         double nominalVoltage = 0.0;
 
         if (nominalVoltage = motorConfig.find("nominalVoltage").asFloat64(); nominalVoltage <= 0.0)

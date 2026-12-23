@@ -2,7 +2,7 @@
 
 #include "XTrainer.hpp"
 
-#include <cmath> // M_PI, std::tanh
+#include <cmath> // M_PI, std::abs, std::tanh
 
 #include <algorithm> // std::clamp, std::copy
 #include <numeric> // std::iota
@@ -13,16 +13,21 @@
 
 // -----------------------------------------------------------------------------
 
-void XTrainer::getDynamicParams(int j, double & tauViscous, double & tauDeadzone, double & vBus, double & vBemf) const
+void XTrainer::getDynamicParams(int j, double & tauViscous, double & tauDeadzone, double & smoothSign, double & vBus, double & vBemf) const
 {
     const auto visc = lastJointVelocities[j] >= 0.0 ? motorParams[j].viscousPos : motorParams[j].viscousNeg;
     const auto coul = lastJointVelocities[j] >= 0.0 ? motorParams[j].coulombPos : motorParams[j].coulombNeg;
+
+    // Shared smooth direction factor in [-1, 1].
+    smoothSign = (motorParams[j].velocityThres > 0.0)
+        ? std::tanh(lastJointVelocities[j] / motorParams[j].velocityThres)
+        : (lastJointVelocities[j] > 0.0 ? 1.0 : (lastJointVelocities[j] < 0.0 ? -1.0 : 0.0));
 
     // Linear viscous assist [N*m] to trim remaining mechanical/H-bridge drag.
     tauViscous = visc * lastJointVelocities[j] * (M_PI / 180.0);
 
     // Smooth breakaway assist [N*m] to overcome static friction.
-    tauDeadzone = coul * std::tanh(lastJointVelocities[j] / motorParams[j].velocityThres);
+    tauDeadzone = coul * smoothSign;
 
     // Live supply voltage [V] (clamp if reading is invalid).
     vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
@@ -35,8 +40,11 @@ void XTrainer::getDynamicParams(int j, double & tauViscous, double & tauDeadzone
 
 double XTrainer::torqueToPwm(int j, double torque) const
 {
-    double tauViscous, tauDeadzone, vBus, vBemf;
-    getDynamicParams(j, tauViscous, tauDeadzone, vBus, vBemf);
+    double tauViscous, tauDeadzone, smoothSign, vBus, vBemf;
+    getDynamicParams(j, tauViscous, tauDeadzone, smoothSign, vBus, vBemf);
+
+    // Load-dependent friction assist [N*m]: boosts driving torque, reduces backdriving torque.
+    const auto tauLoadFric = loadFrictionCoeffs[j] * std::abs(torque) * smoothSign;
 
     // Voltage required to produce desired torque at stall.
     const auto vTorque = (torque + tauViscous + tauDeadzone) * motorParams[j].ktau * motorParams[j].ktau_scale;
@@ -48,14 +56,17 @@ double XTrainer::torqueToPwm(int j, double torque) const
 
 double XTrainer::pwmToTorque(int j, double pwm) const
 {
-    double tauViscous, tauDeadzone, vBus, vBemf;
-    getDynamicParams(j, tauViscous, tauDeadzone, vBus, vBemf);
+    double tauViscous, tauDeadzone, smoothSign, vBus, vBemf;
+    getDynamicParams(j, tauViscous, tauDeadzone, smoothSign, vBus, vBemf);
 
     // Isolate torque-producing voltage and convert back to joint torque [N*m].
     const auto vTorque = (pwm * vBus) - vBemf;
-
     const auto ktauEff = motorParams[j].ktau * motorParams[j].ktau_scale;
-    return (ktauEff > 0.0 ? (vTorque / ktauEff) : 0.0) - tauViscous - tauDeadzone;
+    const auto tauNet  = (ktauEff > 0.0 ? (vTorque / ktauEff) : 0.0) - tauViscous - tauDeadzone;
+    const auto mu = loadFrictionCoeffs[j];
+    const auto denom = (tauNet >= 0.0) ? (1.0 + mu * smoothSign) : (1.0 - mu * smoothSign);
+
+    return tauNet / denom;
 }
 
 // -----------------------------------------------------------------------------

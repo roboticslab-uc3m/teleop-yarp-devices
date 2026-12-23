@@ -208,7 +208,7 @@ private:
     double torqueToPwm(int j, double torque) const;
     double pwmToTorque(int j, double pwm) const;
 
-    void getDynamicParams(int j, double & tauViscous, double & tauDeadzone, double & vBus, double & vBemf) const;
+    void getDynamicParams(int j, double & tauViscous, double & tauDeadzone, double & smoothSign, double & vBus, double & vBemf) const;
     bool pollButtons();
 
     std::unique_ptr<dynamixel::Connector> connector {nullptr};
@@ -218,6 +218,7 @@ private:
     // configuration read from motor .ini files
     std::vector<unsigned int> encoderPulses;
     std::vector<double> samplingPeriods;
+    std::vector<double> loadFrictionCoeffs;
     std::vector<yarp::dev::MotorTorqueParameters> motorParams;
 
     // configuration read from live motor RAM
