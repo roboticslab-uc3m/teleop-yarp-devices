@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <mutex>
+#include <optional>
 
 #include <yarp/os/PeriodicThread.h>
 
@@ -208,6 +209,7 @@ private:
     double pwmToTorque(int j, double pwm) const;
 
     void getDynamicParams(int j, double & tauViscous, double & tauDeadzone, double & vBus, double & vBemf) const;
+    bool pollButtons();
 
     std::unique_ptr<dynamixel::Connector> connector {nullptr};
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;
@@ -248,7 +250,11 @@ private:
     std::vector<double> refVelocities;
     std::vector<double> refTorques;
 
+    std::optional<bool> lastSafetySwitchOpt;
     bool lastSafetySwitchState {false};
+
+    unsigned int buttonPollCounter {0};
+    unsigned int buttonErrorCount {0};
 
     std::mutex dxlMutex;
     std::mutex axisMutex;

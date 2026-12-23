@@ -2,14 +2,21 @@
 
 #include "XTrainer.hpp"
 
+#include <cstdio> // std::snprintf
+
 #include <algorithm> // std::any_of, std::clamp
-#include <optional>
+#include <chrono>
+#include <thread>
 
 #include <yarp/os/LogStream.h>
 
 #include "LogComponent.hpp"
 
 constexpr auto THROTTLE = 1.0; // [s]
+
+constexpr auto BUTTON_POLL_DIVISOR = 5; // 200 Hz / 5 = 40 Hz button polling
+constexpr auto MAX_BUTTON_ERRORS = 3;
+constexpr auto BUTTON_TIMEOUT_MS = 2.0; // account for 200 Hz loop rates (5 ms)
 
 namespace
 {
@@ -41,57 +48,94 @@ namespace
 
 // -----------------------------------------------------------------------------
 
-void XTrainer::run()
+bool XTrainer::pollButtons()
 {
-    std::optional<bool> safetySwitchOpt;
+    auto * portHandler = connector->getPortHandler();
 
+    std::uint8_t txBuffer[] = {0xAA, 0x55, 0xAA};
+    std::uint8_t rxBuffer[4] = {};
+
+    unsigned int totalRead = 0;
+
+    bool validFrame = false;
+    bool recoveredFromFault = false;
+
+    portHandler->clearPort();
+
+    if (int written = portHandler->writePort(txBuffer, sizeof(txBuffer)); written != sizeof(txBuffer))
     {
-        std::lock_guard lock(dxlMutex);
+        yCIErrorThrottle(XTR, id(), THROTTLE, "Failed to write button query (%d/%zu bytes written)", written, sizeof(txBuffer));
+    }
+    else
+    {
+        portHandler->setPacketTimeout(BUTTON_TIMEOUT_MS);
 
-        auto * portHandler = connector->getPortHandler();
-
-        std::uint8_t txBuffer[] = {0xAA, 0x55, 0xAA};
-        std::uint8_t rxBuffer[4];
-
-        auto ret = portHandler->writePort(txBuffer, sizeof(txBuffer));
-
-        if (ret <= 0)
+        while (totalRead < sizeof(rxBuffer) && !portHandler->isPacketTimeout())
         {
-            yCIErrorThrottle(XTR, id(), THROTTLE) << "Failed to write to port for retrieving button state";
-        }
-
-        portHandler->setPacketTimeout(static_cast<std::uint16_t>(4)); // packet length
-
-        while (true)
-        {
-            ret = portHandler->readPort(rxBuffer, sizeof(rxBuffer));
-
-            if (ret >= 4 || portHandler->isPacketTimeout())
+            if (int n = portHandler->readPort(rxBuffer + totalRead, sizeof(rxBuffer) - totalRead); n > 0)
             {
-                break;
+                totalRead += n;
+            }
+            else
+            {
+                std::this_thread::sleep_for(std::chrono::microseconds(100));
             }
         }
 
-        if (ret == 4 && (rxBuffer[0] + rxBuffer[1] + rxBuffer[2] + rxBuffer[3]) == 255 * 2)
-        {
-            safetySwitchOpt = (rxBuffer[2] == 0x00); // true: user is holding the controller
+        validFrame = (totalRead == sizeof(rxBuffer)) && ((rxBuffer[0] ^ rxBuffer[1]) == 0xFF) && ((rxBuffer[2] ^ rxBuffer[3]) == 0xFF);
 
-            if (!m_useSafetySwitch || safetySwitchOpt.value())
-            {
-                buttonStatesBuffer[0] = static_cast<double>((rxBuffer[0] >> 4) == 0x00 && (rxBuffer[1] >> 4) == 0x0F ? 1.0 : 0.0);
-                buttonStatesBuffer[1] = static_cast<double>((rxBuffer[0] & 0x0F) == 0x00 && (rxBuffer[1] & 0x0F) == 0x0F ? 1.0 : 0.0);
-            }
-        }
-        else
+        if (!validFrame && totalRead > 0)
         {
-            yCIWarningThrottle(XTR, id(), THROTTLE) << "Invalid button state received:" << rxBuffer << ret;
-            buttonStatesBuffer[0] = buttonStatesBuffer[1] = 0.0; // reset button state
+            char hexBuf[32];
+            std::snprintf(hexBuf, sizeof(hexBuf), "0x%02X 0x%02X 0x%02X 0x%02X", rxBuffer[0], rxBuffer[1], rxBuffer[2], rxBuffer[3]);
+            yCIWarningThrottle(XTR, id(), THROTTLE, "Invalid button state received: [%s] totalRead=%u", hexBuf, totalRead);
         }
     }
 
-    if (m_useSafetySwitch && safetySwitchOpt.has_value() && safetySwitchOpt.value() != lastSafetySwitchState)
+    if (validFrame)
     {
-        if (safetySwitchOpt.value())
+        recoveredFromFault = buttonErrorCount >= MAX_BUTTON_ERRORS;
+        buttonErrorCount = 0;
+        lastSafetySwitchOpt = (rxBuffer[2] == 0x00); // true: user is holding the controller
+
+        if (!m_useSafetySwitch || lastSafetySwitchOpt.value())
+        {
+            buttonStatesBuffer[0] = ((rxBuffer[0] >> 4) == 0x00 && (rxBuffer[1] >> 4) == 0x0F) ? 1.0 : 0.0;
+            buttonStatesBuffer[1] = ((rxBuffer[0] & 0x0F) == 0x00 && (rxBuffer[1] & 0x0F) == 0x0F) ? 1.0 : 0.0;
+        }
+        else
+        {
+            buttonStatesBuffer[0] = buttonStatesBuffer[1] = 0.0;
+        }
+    }
+    else if (++buttonErrorCount >= MAX_BUTTON_ERRORS)
+    {
+        buttonStatesBuffer[0] = buttonStatesBuffer[1] = 0.0;
+        lastSafetySwitchOpt.reset();
+    }
+
+    return recoveredFromFault;
+}
+
+// -----------------------------------------------------------------------------
+
+void XTrainer::run()
+{
+    bool polledButtons = false;
+    bool recoveredFromFault = false;
+
+    if (bool shouldPollButtons = (buttonPollCounter++ % BUTTON_POLL_DIVISOR == 0); shouldPollButtons)
+    {
+        std::lock_guard lock(dxlMutex);
+        recoveredFromFault = pollButtons();
+        polledButtons = true;
+    }
+
+    const bool safetyEnabled = !m_useSafetySwitch || lastSafetySwitchOpt.value_or(false);
+
+    if (polledButtons && m_useSafetySwitch && lastSafetySwitchOpt.has_value() && lastSafetySwitchOpt.value() != lastSafetySwitchState)
+    {
+        if (lastSafetySwitchOpt.value())
         {
             yCIWarning(XTR, id()) << "Safety switch: user is now holding the controller, buttons and trigger enabled";
         }
@@ -100,7 +144,7 @@ void XTrainer::run()
             yCIWarning(XTR, id()) << "Safety switch: user is no longer holding the controller, buttons and trigger disabled";
         }
 
-        lastSafetySwitchState = safetySwitchOpt.value();
+        lastSafetySwitchState = lastSafetySwitchOpt.value();
     }
 
     bool torqueSwitchRequested = false;
@@ -108,8 +152,7 @@ void XTrainer::run()
     {
         std::lock_guard lock(buttonMutex);
 
-        if (m_torqueSwitchId != TORQUE_SWITCH_DISABLED &&
-            (!m_useSafetySwitch || (safetySwitchOpt.has_value() && safetySwitchOpt.value())) &&
+        if (m_torqueSwitchId != TORQUE_SWITCH_DISABLED && safetyEnabled && !recoveredFromFault &&
             lastButtonStates[m_torqueSwitchId] == 0.0 && buttonStatesBuffer[m_torqueSwitchId] == 1.0)
         {
             torqueSwitchRequested = true; // button was pressed
@@ -159,7 +202,7 @@ void XTrainer::run()
             lastJointInputVoltages[i] = jointInputVoltageBuffer[i] * 0.1;
         }
 
-        if (auto index = N_JOYPAD_AXES - 1; !m_useSafetySwitch || (safetySwitchOpt.has_value() && safetySwitchOpt.value()))
+        if (auto index = N_JOYPAD_AXES - 1; safetyEnabled)
         {
             auto jointPosition = jointPositionsBuffer[index] * directions[index] / (encoderPulses[index] / 360.0) - m_offsets[index];
             auto normalized = jointPosition / (m_maxs[index] - m_mins[index]);
