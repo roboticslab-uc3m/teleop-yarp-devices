@@ -7,10 +7,12 @@ if(ENABLE_XTrainer)
     yarp_install(FILES applications/xtrainer.xml
                  DESTINATION ${TELEOP-YARP-DEVICES_APPLICATIONS_INSTALL_DIR})
 
-    yarp_install(DIRECTORY contexts/kinematics
-                           contexts/xtrainer
+    yarp_install(DIRECTORY contexts/
                  DESTINATION ${TELEOP-YARP-DEVICES_CONTEXTS_INSTALL_DIR})
 
     yarp_install(DIRECTORY robots/xtrainer
                  DESTINATION ${TELEOP-YARP-DEVICES_ROBOTS_INSTALL_DIR})
 endif()
+
+yarp_install(FILES contexts/ymanager.ini
+             DESTINATION ${TELEOP-YARP-DEVICES_DATA_INSTALL_DIR})

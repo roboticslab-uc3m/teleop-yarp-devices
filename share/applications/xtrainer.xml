@@ -2,22 +2,25 @@
     <name>XTrainer App</name>
     <module>
         <name>yarprobotinterface</name>
-        <parameters>--context xtrainer</parameters>
-        <node>localhost</node>
-    </module>
-    <module>
-        <name>yarprobotinterface</name>
         <parameters>
-            --context xtrainer
-            --from yarprobotinterface-left.ini
+            --context yarprobotinterface
+            --from xtrainer.ini
         </parameters>
         <node>localhost</node>
     </module>
     <module>
         <name>yarprobotinterface</name>
         <parameters>
-            --context xtrainer
-            --from yarprobotinterface-right.ini
+            --context yarprobotinterface
+            --from xtrainer-left.ini
+        </parameters>
+        <node>localhost</node>
+    </module>
+    <module>
+        <name>yarprobotinterface</name>
+        <parameters>
+            --context yarprobotinterface
+            --from xtrainer-right.ini
         </parameters>
         <node>localhost</node>
     </module>
@@ -28,8 +31,9 @@
             --remote /xtrainer/left
             --local /xtrainer/left/nwc
             --cmcPeriodMs 10
-            --kinematics xtrainer-left.ini
+            --kinematics xtrainer-left-gofa-pen.ini
             --ikPos nrjl
+            --fkPeriod 10
         </parameters>
         <node>localhost</node>
         <deployer>yarpdev</deployer>
@@ -44,8 +48,9 @@
             --remote /xtrainer/right
             --local /xtrainer/right/nwc
             --cmcPeriodMs 10
-            --kinematics xtrainer-right.ini
+            --kinematics xtrainer-right-gofa-pen.ini
             --ikPos nrjl
+            --fkPeriod 10
         </parameters>
         <node>localhost</node>
         <deployer>yarpdev</deployer>
@@ -60,17 +65,7 @@
     </module>
     <module>
         <name>streamingDeviceController</name>
-        <parameters>
-            --streamingDevice XTrainer
-            --scaling 1.0
-            --XTrainer::local /XTrainerDeviceClient/left
-            --XTrainer::remote /xtrainer/joypad/left
-            --XTrainer::kinematics xtrainer-left.ini
-            --XTrainer::deviceFrameRPY "(0 0 0)"
-            --CARTESIAN::device CartesianControlClientROS2
-            --CARTESIAN::name /streamingDeviceController/cartesian/left
-            --CARTESIAN::ns /xtrainer/left
-        </parameters>
+        <parameters>--from xtrainer-left-gofa-pen.ini</parameters>
         <node>localhost</node>
         <dependencies>
             <port timeout="5.0">/xtrainer/joypad/left/axis:o</port>
@@ -78,17 +73,7 @@
     </module>
     <module>
         <name>streamingDeviceController</name>
-        <parameters>
-            --streamingDevice XTrainer
-            --scaling 1.0
-            --XTrainer::local /XTrainerDeviceClient/right
-            --XTrainer::remote /xtrainer/joypad/right
-            --XTrainer::kinematics xtrainer-right.ini
-            --XTrainer::deviceFrameRPY "(0 0 0)"
-            --CARTESIAN::device CartesianControlClientROS2
-            --CARTESIAN::name /streamingDeviceController/cartesian/right
-            --CARTESIAN::ns /xtrainer/right
-        </parameters>
+        <parameters>--from xtrainer-right-gofa-pen.ini</parameters>
         <node>localhost</node>
         <dependencies>
             <port timeout="5.0">/xtrainer/joypad/right/axis:o</port>
@@ -96,18 +81,7 @@
     </module>
     <module>
         <name>ftCompensation</name>
-        <parameters>
-            --mode wrench
-            --period 0.01
-            --enableImpedance
-            --linStiffness 100.0
-            --linDamping 10.0
-            --rotStiffness 1.0
-            --rotDamping 0.1
-            --CARTESIAN::device CartesianControlClient
-            --CARTESIAN::local /ftImpedance/ccc
-            --CARTESIAN::remote /xtrainer/left/ccs
-        </parameters>
+        <parameters>--from xtrainer-left.ini</parameters>
         <node>localhost</node>
         <dependencies>
             <port timeout="5.0">/xtrainer/left/ccs/state:o</port>
@@ -115,18 +89,7 @@
     </module>
     <module>
         <name>ftCompensation</name>
-        <parameters>
-            --mode wrench
-            --period 0.01
-            --enableImpedance
-            --linStiffness 100.0
-            --linDamping 10.0
-            --rotStiffness 1.0
-            --rotDamping 0.1
-            --CARTESIAN::device CartesianControlClient
-            --CARTESIAN::local /ftImpedance/ccc
-            --CARTESIAN::remote /xtrainer/right/ccs
-        </parameters>
+        <parameters>--from xtrainer-right.ini</parameters>
         <node>localhost</node>
         <dependencies>
             <port timeout="5.0">/xtrainer/right/ccs/state:o</port>
@@ -134,15 +97,7 @@
     </module>
     <module>
         <name>hapticFeedback</name>
-        <parameters>
-            --SENSOR::device FakeSensor
-            --SENSOR::plane "(0.0 0.0 1.0 0.0)"
-            --SENSOR::stiffness 1000.0
-            --SENSOR::saturation 100.0
-            --CARTESIAN::device CartesianControlClient
-            --CARTESIAN::local /hapticFeedback/ccc
-            --CARTESIAN::remote /xtrainer/left/ccs
-        </parameters>
+        <parameters>--from xtrainer-left-gofa-pen.ini</parameters>
         <node>localhost</node>
         <dependencies>
             <port timeout="5.0">/xtrainer/left/ccs/state:o</port>
@@ -150,15 +105,7 @@
     </module>
     <module>
         <name>hapticFeedback</name>
-        <parameters>
-            --SENSOR::device FakeSensor
-            --SENSOR::plane "(0.0 0.0 1.0 0.0)"
-            --SENSOR::stiffness 1000.0
-            --SENSOR::saturation 100.0
-            --CARTESIAN::device CartesianControlClient
-            --CARTESIAN::local /hapticFeedback/ccc
-            --CARTESIAN::remote /xtrainer/right/ccs
-        </parameters>
+        <parameters>--from xtrainer-right-gofa-pen.ini</parameters>
         <node>localhost</node>
         <dependencies>
             <port timeout="5.0">/xtrainer/right/ccs/state:o</port>
