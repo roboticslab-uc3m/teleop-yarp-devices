@@ -207,7 +207,7 @@ private:
     double torqueToPwm(int j, double torque) const;
     double pwmToTorque(int j, double pwm) const;
 
-    friend void getDynamicParams(int j, const XTrainer & xtr, double & tauViscous, double & tauDeadzone, double & vBus, double & vBemf);
+    void getDynamicParams(int j, double & tauViscous, double & tauDeadzone, double & vBus, double & vBemf) const;
 
     std::unique_ptr<dynamixel::Connector> connector {nullptr};
     std::vector<std::unique_ptr<dynamixel::Motor>> motors;

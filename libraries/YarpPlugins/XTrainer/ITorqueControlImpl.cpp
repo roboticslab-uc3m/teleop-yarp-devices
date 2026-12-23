@@ -13,22 +13,22 @@
 
 // -----------------------------------------------------------------------------
 
-void getDynamicParams(int j, const XTrainer & xtr, double & tauViscous, double & tauDeadzone, double & vBus, double & vBemf)
+void XTrainer::getDynamicParams(int j, double & tauViscous, double & tauDeadzone, double & vBus, double & vBemf) const
 {
-    const auto visc = xtr.lastJointVelocities[j] >= 0.0 ? xtr.motorParams[j].viscousPos : xtr.motorParams[j].viscousNeg;
-    const auto coul = xtr.lastJointVelocities[j] >= 0.0 ? xtr.motorParams[j].coulombPos : xtr.motorParams[j].coulombNeg;
+    const auto visc = lastJointVelocities[j] >= 0.0 ? motorParams[j].viscousPos : motorParams[j].viscousNeg;
+    const auto coul = lastJointVelocities[j] >= 0.0 ? motorParams[j].coulombPos : motorParams[j].coulombNeg;
 
     // Linear viscous assist [N*m] to trim remaining mechanical/H-bridge drag.
-    tauViscous = visc * xtr.lastJointVelocities[j] * (M_PI / 180.0);
+    tauViscous = visc * lastJointVelocities[j] * (M_PI / 180.0);
 
     // Smooth breakaway assist [N*m] to overcome static friction.
-    tauDeadzone = coul * std::tanh(xtr.lastJointVelocities[j] / xtr.motorParams[j].velocityThres);
+    tauDeadzone = coul * std::tanh(lastJointVelocities[j] / motorParams[j].velocityThres);
 
     // Live supply voltage [V] (clamp if reading is invalid).
-    vBus = std::clamp(xtr.lastJointInputVoltages[j], xtr.minVoltageLimits[j], xtr.maxVoltageLimits[j]);
+    vBus = std::clamp(lastJointInputVoltages[j], minVoltageLimits[j], maxVoltageLimits[j]);
 
     // Back-EMF voltage induced by current joint angular velocity.
-    vBemf = xtr.lastJointVelocities[j] * xtr.motorParams[j].bemf * xtr.motorParams[j].bemf_scale;
+    vBemf = lastJointVelocities[j] * motorParams[j].bemf * motorParams[j].bemf_scale;
 }
 
 // -----------------------------------------------------------------------------
@@ -36,7 +36,7 @@ void getDynamicParams(int j, const XTrainer & xtr, double & tauViscous, double &
 double XTrainer::torqueToPwm(int j, double torque) const
 {
     double tauViscous, tauDeadzone, vBus, vBemf;
-    getDynamicParams(j, *this, tauViscous, tauDeadzone, vBus, vBemf);
+    getDynamicParams(j, tauViscous, tauDeadzone, vBus, vBemf);
 
     // Voltage required to produce desired torque at stall.
     const auto vTorque = (torque + tauViscous + tauDeadzone) * motorParams[j].ktau * motorParams[j].ktau_scale;
@@ -49,7 +49,7 @@ double XTrainer::torqueToPwm(int j, double torque) const
 double XTrainer::pwmToTorque(int j, double pwm) const
 {
     double tauViscous, tauDeadzone, vBus, vBemf;
-    getDynamicParams(j, *this, tauViscous, tauDeadzone, vBus, vBemf);
+    getDynamicParams(j, tauViscous, tauDeadzone, vBus, vBemf);
 
     // Isolate torque-producing voltage and convert back to joint torque [N*m].
     const auto vTorque = (pwm * vBus) - vBemf;
