@@ -14,5 +14,5 @@ if(ENABLE_XTrainer)
                  DESTINATION ${TELEOP-YARP-DEVICES_ROBOTS_INSTALL_DIR})
 endif()
 
-yarp_install(FILES contexts/ymanager.ini
-             DESTINATION ${TELEOP-YARP-DEVICES_DATA_INSTALL_DIR})
+yarp_install(DIRECTORY contexts/yarpmanager
+             DESTINATION ${TELEOP-YARP-DEVICES_CONTEXTS_INSTALL_DIR})
