@@ -47,7 +47,7 @@ double XTrainer::torqueToPwm(int j, double torque) const
     const auto tauLoadFric = loadFrictionCoeffs[j] * std::abs(torque) * smoothSign;
 
     // Voltage required to produce desired torque at stall.
-    const auto vTorque = (torque + tauViscous + tauDeadzone) * motorParams[j].ktau * motorParams[j].ktau_scale;
+    const auto vTorque = (torque + tauViscous + tauDeadzone + tauLoadFric) * motorParams[j].ktau * motorParams[j].ktau_scale;
 
     return std::clamp((vTorque + vBemf) / vBus, -1.0, 1.0);
 }
